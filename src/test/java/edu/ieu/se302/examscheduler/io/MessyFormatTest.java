@@ -52,7 +52,7 @@ class MessyFormatTest {
 
     @Test
     void classroomFileWithBomAndWindowsLineEndings() throws Exception {
-        List<Classroom> rooms = classrooms("TITLE\r\nM302;45\r\nD104;120\r\n", true);
+        List<Classroom> rooms = classrooms("TITLE\r\nM302;45\r\nC104;120\r\n", true);
 
         assertEquals(2, rooms.size());
         assertEquals("M302", rooms.getFirst().getName());
@@ -60,7 +60,7 @@ class MessyFormatTest {
 
     @Test
     void bomDoesNotHideFirstClassroomWhenThereIsNoTitle() throws Exception {
-        List<Classroom> rooms = classrooms("M302;45\nD104;120", true);
+        List<Classroom> rooms = classrooms("M302;45\nC104;120", true);
 
         assertEquals(2, rooms.size());
         assertEquals("M302", rooms.getFirst().getName());
@@ -69,7 +69,7 @@ class MessyFormatTest {
 
     @Test
     void mixedLineEndingsInOneFile() throws Exception {
-        List<Classroom> rooms = classrooms("TITLE\r\nM302;45\nD104;120\rE101;35", false);
+        List<Classroom> rooms = classrooms("TITLE\r\nM302;45\nC104;120\rE101;35", false);
 
         assertEquals(3, rooms.size());
         assertEquals(35, rooms.get(2).getCapacity());
@@ -77,17 +77,17 @@ class MessyFormatTest {
 
     @Test
     void tabsAndSpacesAroundValues() throws Exception {
-        List<Classroom> rooms = classrooms("TITLE\n\tM302\t;\t45\t\n   D104 ;   120   ", false);
+        List<Classroom> rooms = classrooms("TITLE\n\tM302\t;\t45\t\n   C104 ;   120   ", false);
 
         assertEquals("M302", rooms.getFirst().getName());
         assertEquals(45, rooms.getFirst().getCapacity());
-        assertEquals("D104", rooms.get(1).getName());
+        assertEquals("C104", rooms.get(1).getName());
         assertEquals(120, rooms.get(1).getCapacity());
     }
 
     @Test
     void manyEmptyAndBlankLines() throws Exception {
-        List<Classroom> rooms = classrooms("\n\n\nTITLE\n\n \n\t\nM302;45\n\n\n   \nD104;120\n\n\n", false);
+        List<Classroom> rooms = classrooms("\n\n\nTITLE\n\n \n\t\nM302;45\n\n\n   \nC104;120\n\n\n", false);
 
         assertEquals(2, rooms.size());
     }
@@ -112,7 +112,7 @@ class MessyFormatTest {
             "Derslik;Kapasite"
     })
     void differentTitleLinesAreSkipped(String title) throws Exception {
-        List<Classroom> rooms = classrooms(title + "\nM302;45\nD104;120", false);
+        List<Classroom> rooms = classrooms(title + "\nM302;45\nC104;120", false);
 
         assertEquals(2, rooms.size());
         assertEquals("M302", rooms.getFirst().getName());
@@ -120,7 +120,7 @@ class MessyFormatTest {
 
     @Test
     void leadingZerosInCapacity() throws Exception {
-        List<Classroom> rooms = classrooms("TITLE\nM302;045\nLAB-A;0030", false);
+        List<Classroom> rooms = classrooms("TITLE\nM302;045\nE201;0030", false);
 
         assertEquals(45, rooms.getFirst().getCapacity());
         assertEquals(30, rooms.get(1).getCapacity());

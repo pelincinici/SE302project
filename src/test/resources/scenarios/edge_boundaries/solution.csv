@@ -1,0 +1,5 @@
+course;day;slot;classrooms
+EXACT45;0;0;M302
+SINGLE1;0;0;M303
+OVER46;0;2;M302+M303
+EMPTY0;0;3;M302

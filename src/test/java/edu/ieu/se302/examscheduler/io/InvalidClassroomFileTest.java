@@ -48,14 +48,14 @@ class InvalidClassroomFileTest {
                 Arguments.of("comma used instead of semicolon", "TITLE\nM302,45", 2, "name;capacity"),
                 Arguments.of("too many columns", "TITLE\nM302;45;extra", 2, "name;capacity"),
                 Arguments.of("name is empty", "TITLE\n;45", 2, "name is empty"),
-                Arguments.of("same classroom twice", "TITLE\nM302;45\nD104;120\nM302;60", 4, "more than once"),
+                Arguments.of("same classroom twice", "TITLE\nM302;45\nC104;120\nM302;60", 4, "more than once"),
                 Arguments.of("same classroom twice with spaces", "TITLE\nM302;45\n  M302 ;60", 3, "more than once"),
-                Arguments.of("error after empty lines", "TITLE\n\n\nM302;45\n\n\nD104;x", 7, "whole number"),
-                Arguments.of("good lines then a bad one", "TITLE\nM302;45\nM303;45\nD104;120\nD105;8O", 5, "whole number"),
-                Arguments.of("letter O instead of zero in the first line", "M302;4O\nD104;120", 1, "whole number"),
-                Arguments.of("decimal capacity in the first line", "M302;45.5\nD104;120", 1, "whole number"),
-                Arguments.of("too many columns in the first line", "M302;45;x\nD104;120", 1, "name;capacity"),
-                Arguments.of("zero capacity in the first line", "M302;0\nD104;120", 1, "greater than 0"),
+                Arguments.of("error after empty lines", "TITLE\n\n\nM302;45\n\n\nC104;x", 7, "whole number"),
+                Arguments.of("good lines then a bad one", "TITLE\nM302;45\nM303;45\nC104;120\nC105;8O", 5, "whole number"),
+                Arguments.of("letter O instead of zero in the first line", "M302;4O\nC104;120", 1, "whole number"),
+                Arguments.of("decimal capacity in the first line", "M302;45.5\nC104;120", 1, "whole number"),
+                Arguments.of("too many columns in the first line", "M302;45;x\nC104;120", 1, "name;capacity"),
+                Arguments.of("zero capacity in the first line", "M302;0\nC104;120", 1, "greater than 0"),
                 Arguments.of("only the title line", "TITLE", 1, "no classrooms"),
                 Arguments.of("course file given by mistake", "CourseCode_01\n['Std_ID_001', 'Std_ID_002']", 2, "name;capacity")
         );
@@ -95,9 +95,9 @@ class InvalidClassroomFileTest {
     @ParameterizedTest(name = "first line \"{0}\" is skipped as a title")
     @org.junit.jupiter.params.provider.ValueSource(strings = {"M302;forty", "M302 45"})
     void firstLineWithoutDigitsAfterSemicolonIsSkipped(String firstLine) throws Exception {
-        List<Classroom> rooms = reader.read(write(firstLine + "\nD104;120"));
+        List<Classroom> rooms = reader.read(write(firstLine + "\nC104;120"));
 
         assertEquals(1, rooms.size());
-        assertEquals("D104", rooms.getFirst().getName());
+        assertEquals("C104", rooms.getFirst().getName());
     }
 }

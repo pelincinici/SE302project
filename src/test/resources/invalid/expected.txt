@@ -1,0 +1,20 @@
+# file;reader;line;part of the message
+classrooms_letter_o.csv;classroom;3;whole number
+classrooms_first_line_typo.csv;classroom;1;whole number
+classrooms_comma.csv;classroom;2;name;capacity
+classrooms_duplicate.csv;classroom;4;more than once
+classrooms_negative.csv;classroom;2;greater than 0
+classrooms_empty_name.csv;classroom;2;name is empty
+classrooms_only_title.csv;classroom;1;no classrooms
+classrooms_is_course_file.csv;classroom;2;name;capacity
+classrooms_decimal.csv;classroom;2;whole number
+courses_list_without_code.csv;course;1;no course code
+courses_code_without_list.csv;course;1;has no student list
+courses_missing_bracket.csv;course;2;must end with ]
+courses_trailing_comma.csv;course;2;empty student ID
+courses_duplicate_student.csv;course;2;more than once
+courses_duplicate_course.csv;course;4;more than once
+courses_code_with_space.csv;course;1;expected a course code
+courses_is_classroom_file.csv;course;1;expected a course code
+courses_split_list.csv;course;2;must end with ]
+courses_error_at_line_100.csv;course;100;no course code

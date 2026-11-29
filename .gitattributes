@@ -2,3 +2,7 @@
 * text=auto
 mvnw text eol=lf
 *.cmd text eol=crlf
+
+# Test files whose bytes (BOM, CRLF, CR) are part of the test: Git must not change them
+src/test/resources/messy/** -text
+src/test/resources/invalid/** -text
