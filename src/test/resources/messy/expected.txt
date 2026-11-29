@@ -1,0 +1,7 @@
+# file;reader;count;total (count = classrooms or courses, total = seats or enrollments)
+classrooms_bom_crlf.csv;classroom;3;315
+classrooms_mixed_endings.csv;classroom;4;120
+classrooms_no_title_bom.csv;classroom;2;90
+courses_bom_crlf.csv;course;2;3
+courses_mixed_quotes.csv;course;3;6
+courses_turkish_ids.csv;course;2;4

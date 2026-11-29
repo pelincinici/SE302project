@@ -62,7 +62,7 @@ class RealisticDataTest {
     }
 
     @ParameterizedTest(name = "{0} has {1} seats")
-    @CsvSource({"M302, 45", "D104, 120", "D105, 80", "SB-Z10, 25", "AMFI-1, 200", "E101, 35"})
+    @CsvSource({"M302, 45", "C104, 120", "C105, 80", "E102, 25", "C601, 200", "E101, 35"})
     void classroomHasExpectedCapacity(String name, int capacity) {
         assertEquals(capacity, classroom(name).getCapacity());
     }

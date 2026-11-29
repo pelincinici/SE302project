@@ -10,10 +10,10 @@ class ClassroomTest {
     @ParameterizedTest(name = "{0} with {1} seats")
     @CsvSource({
             "M302, 45",
-            "AMFI-1, 200",
-            "SB-Z10, 25",
+            "C601, 200",
+            "E102, 25",
             "Büyük_Amfi, 150",
-            "LAB-B, 1"
+            "E202, 1"
     })
     void keepsNameAndCapacity(String name, int capacity) {
         Classroom room = new Classroom(name, capacity);
