@@ -1,5 +1,9 @@
 package edu.ieu.se302.examscheduler.ui;
 
+import edu.ieu.se302.examscheduler.service.ScheduleService;
+import edu.ieu.se302.examscheduler.service.ScheduleService.FileCheck;
+import edu.ieu.se302.examscheduler.service.ScheduleService.ImportCheck;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -25,8 +29,8 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
- * The main window (skeleton): menus, toolbar buttons, status line and the four view tabs.
- * The tabs are empty for now; the dialogs and views will be added in the next weeks.
+ * The main window: menus, toolbar buttons, status line and the four view tabs.
+ * Import Files and Reload Files work; the other dialogs and the views are added in the next weeks.
  * Layout follows the screen sketches in docs/ui.
  */
 public class MainWindow {
@@ -34,6 +38,8 @@ public class MainWindow {
     public static final String TITLE = "Exam Scheduling System - Student Affairs";
 
     private final Stage stage;
+    private final ScheduleService service = new ScheduleService();
+    private final MenuItem reloadFiles = new MenuItem("Reload Files");
     private final Label filesStatus = new Label("Files: Not imported");
     private final Label periodStatus = new Label("Exam period: Not configured");
     private final Label scheduleStatus = new Label("Schedule: Not generated");
@@ -59,11 +65,14 @@ public class MainWindow {
 
     private MenuBar createMenuBar() {
         Menu file = new Menu("File");
-        MenuItem importFiles = item("Import Files...", this::notReadyYet);
+        MenuItem importFiles = item("Import Files...", this::importFiles);
         importFiles.setAccelerator(new KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN));
+        reloadFiles.setOnAction(e -> reloadFiles());
+        reloadFiles.setAccelerator(new KeyCodeCombination(KeyCode.R, KeyCombination.SHORTCUT_DOWN));
+        reloadFiles.setDisable(true);
         MenuItem exportCsv = item("Export CSV...", this::notReadyYet);
         MenuItem exit = item("Exit", stage::close);
-        file.getItems().addAll(importFiles, exportCsv, new SeparatorMenuItem(), exit);
+        file.getItems().addAll(importFiles, reloadFiles, exportCsv, new SeparatorMenuItem(), exit);
 
         Menu schedule = new Menu("Schedule");
         schedule.getItems().addAll(
@@ -105,12 +114,12 @@ public class MainWindow {
     // ---------------------------------------------------------------- toolbar and status
 
     private HBox createToolbar() {
-        Button importFiles = button("Import Files");
-        Button period = button("Exam Period Settings");
-        Button manual = button("Manual Exams");
-        Button create = button("Create Schedule");
+        Button importFiles = button("Import Files", this::importFiles);
+        Button period = button("Exam Period Settings", this::notReadyYet);
+        Button manual = button("Manual Exams", this::notReadyYet);
+        Button create = button("Create Schedule", this::notReadyYet);
         create.setDefaultButton(true);
-        Button export = button("Export CSV");
+        Button export = button("Export CSV", this::notReadyYet);
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
 
@@ -119,9 +128,9 @@ public class MainWindow {
         return bar;
     }
 
-    private Button button(String text) {
+    private static Button button(String text, Runnable action) {
         Button button = new Button(text);
-        button.setOnAction(e -> notReadyYet());
+        button.setOnAction(e -> action.run());
         return button;
     }
 
@@ -149,6 +158,40 @@ public class MainWindow {
         }
         BorderPane.setMargin(views, new Insets(6, 16, 16, 16));
         return views;
+    }
+
+    // ---------------------------------------------------------------- files (FR-1, FR-2, FR-9, FR-16)
+
+    private void importFiles() {
+        if (new ImportFilesDialog(stage, service).showAndWait()) {
+            filesChanged();
+        }
+    }
+
+    /** Reads the same files again, for example after they were changed in a text editor. */
+    private void reloadFiles() {
+        ImportCheck check = service.reloadFiles();
+        if (check.isOk()) {
+            filesChanged();
+            return;
+        }
+        StringBuilder errors = new StringBuilder();
+        for (FileCheck<?> file : new FileCheck<?>[]{check.classrooms(), check.courses()}) {
+            if (!file.isOk()) {
+                errors.append(file.error()).append("\n");
+            }
+        }
+        Alert alert = new Alert(Alert.AlertType.WARNING,
+                errors + "\nThe files were not loaded again; the data imported before is still used.\n"
+                        + "Fix the file in a text editor and select Reload Files again.");
+        alert.setHeaderText("A file has an error");
+        alert.initOwner(stage);
+        alert.showAndWait();
+    }
+
+    private void filesChanged() {
+        filesStatus.setText("Files: " + service.describeFiles());
+        reloadFiles.setDisable(false);
     }
 
     // ---------------------------------------------------------------- small dialogs
