@@ -9,6 +9,7 @@ import edu.ieu.se302.examscheduler.model.ExamPeriod;
 import edu.ieu.se302.examscheduler.model.ExamPeriod.SlotHours;
 import edu.ieu.se302.examscheduler.model.TimeSlot;
 import edu.ieu.se302.examscheduler.scheduler.GreedyScheduler;
+import edu.ieu.se302.examscheduler.scheduler.NoSolutionAdvisor;
 import edu.ieu.se302.examscheduler.scheduler.ScheduleResult;
 
 import java.nio.file.Path;
@@ -69,9 +70,9 @@ public final class ConsoleDemo {
         if (result.isComplete()) {
             System.out.println("All " + courses.size() + " courses are placed (" + millis + " ms).");
         } else {
-            System.out.println("No solution for " + result.getUnplacedCourses().size() + " course(s): "
-                    + result.getUnplacedCourses().stream().map(Course::getCode).toList()
-                    + ". Add days or slots and try again.");
+            NoSolutionAdvisor.Advice advice = new NoSolutionAdvisor()
+                    .advise(result, courses, classrooms, period, manual);
+            System.out.println(advice.message());
         }
     }
 }
