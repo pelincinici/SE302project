@@ -1,5 +1,8 @@
 package edu.ieu.se302.examscheduler.ui;
 
+import edu.ieu.se302.examscheduler.model.Course;
+import edu.ieu.se302.examscheduler.model.ExamAssignment;
+import edu.ieu.se302.examscheduler.scheduler.ScheduleResult;
 import edu.ieu.se302.examscheduler.service.ScheduleService;
 import edu.ieu.se302.examscheduler.service.ScheduleService.FileCheck;
 import edu.ieu.se302.examscheduler.service.ScheduleService.ImportCheck;
@@ -10,6 +13,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
@@ -28,9 +32,14 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 /**
  * The main window: menus, toolbar buttons, status line and the four view tabs.
- * Import Files and Reload Files work; the other dialogs and the views are added in the next weeks.
+ * Import Files, Reload Files and Create Schedule work; the other dialogs and the real views are
+ * added in the next weeks (until then the Course View tab lists all exams).
  * Layout follows the screen sketches in docs/ui.
  */
 public class MainWindow {
@@ -44,6 +53,8 @@ public class MainWindow {
     private final Label periodStatus = new Label("Exam period: Not configured");
     private final Label scheduleStatus = new Label("Schedule: Not generated");
     private final TabPane views = new TabPane();
+    /** Temporary list of all exams in the Course View tab, until the real views are added (week 6). */
+    private final ListView<String> examList = new ListView<>();
 
     public MainWindow(Stage stage) {
         this.stage = stage;
@@ -79,7 +90,7 @@ public class MainWindow {
                 item("Exam Period Settings...", this::notReadyYet),
                 item("Manual Exams...", this::notReadyYet),
                 new SeparatorMenuItem(),
-                item("Create Schedule", this::notReadyYet));
+                item("Create Schedule", this::createSchedule));
 
         Menu view = new Menu("View");
         for (int i = 0; i < 4; i++) {
@@ -117,7 +128,7 @@ public class MainWindow {
         Button importFiles = button("Import Files", this::importFiles);
         Button period = button("Exam Period Settings", this::notReadyYet);
         Button manual = button("Manual Exams", this::notReadyYet);
-        Button create = button("Create Schedule", this::notReadyYet);
+        Button create = button("Create Schedule", this::createSchedule);
         create.setDefaultButton(true);
         Button export = button("Export CSV", this::notReadyYet);
         Region space = new Region();
@@ -148,16 +159,28 @@ public class MainWindow {
 
     private TabPane createViews() {
         for (String name : VIEW_NAMES) {
-            Label empty = new Label("No schedule generated yet.\n"
-                    + "Import the CSV files, set the exam period, then select Create Schedule.");
-            empty.setAlignment(Pos.CENTER);
-            Tab tab = new Tab(name, new VBox(empty));
-            ((VBox) tab.getContent()).setAlignment(Pos.CENTER);
+            Tab tab = new Tab(name);
             tab.setClosable(false);
             views.getTabs().add(tab);
         }
+        showEmptyViews();
         BorderPane.setMargin(views, new Insets(6, 16, 16, 16));
         return views;
+    }
+
+    private void showEmptyViews() {
+        for (Tab tab : views.getTabs()) {
+            tab.setContent(message("No schedule generated yet.\n"
+                    + "Import the CSV files, set the exam period, then select Create Schedule."));
+        }
+    }
+
+    private static VBox message(String text) {
+        Label label = new Label(text);
+        label.setAlignment(Pos.CENTER);
+        VBox box = new VBox(label);
+        box.setAlignment(Pos.CENTER);
+        return box;
     }
 
     // ---------------------------------------------------------------- files (FR-1, FR-2, FR-9, FR-16)
@@ -192,6 +215,66 @@ public class MainWindow {
     private void filesChanged() {
         filesStatus.setText("Files: " + service.describeFiles());
         reloadFiles.setDisable(false);
+        // the data changed, so an old schedule is not valid any more
+        scheduleStatus.setText("Schedule: Not generated");
+        showEmptyViews();
+    }
+
+    // ---------------------------------------------------------------- create schedule
+
+    /** Runs the algorithm with the imported files and shows the result (FR-4; FR-15 if not every course fits). */
+    private void createSchedule() {
+        if (!service.hasFiles()) {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                    "Import the classroom file and the course file first (File > Import Files).");
+            alert.setHeaderText("No files imported");
+            alert.initOwner(stage);
+            alert.showAndWait();
+            return;
+        }
+        ScheduleResult result = service.createSchedule();
+        int placed = result.getSchedule().size();
+        int total = service.getCourses().size();
+        periodStatus.setText("Exam period: " + service.describePeriod());
+        showExams(result);
+
+        if (result.isComplete()) {
+            scheduleStatus.setText("Schedule: Generated (" + placed + " exams)");
+            return;
+        }
+        scheduleStatus.setText("Schedule: No solution (" + placed + " of " + total + " courses placed)");
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setHeaderText("No solution");
+        Label text = new Label(service.getLastAdvice().map(a -> a.message()).orElse(""));
+        text.setWrapText(true);
+        text.setMaxWidth(520);
+        alert.getDialogPane().setContent(text);
+        alert.initOwner(stage);
+        alert.showAndWait();
+    }
+
+    /** Fills the temporary exam list: placed exams by course code, then the courses that were not placed. */
+    private void showExams(ScheduleResult result) {
+        List<String> lines = new ArrayList<>();
+        List<ExamAssignment> exams = new ArrayList<>(result.getSchedule().getAssignments());
+        exams.sort(Comparator.comparing(e -> e.getCourse().getCode()));
+        for (ExamAssignment exam : exams) {
+            lines.add(exam + (exam.isEnteredByUser() ? "   (entered by hand)" : ""));
+        }
+        for (Course course : result.getUnplacedCourses()) {
+            lines.add(course.getCode() + " - not placed");
+        }
+        examList.getItems().setAll(lines);
+
+        for (Tab tab : views.getTabs()) {
+            if (tab.getText().equals("Course View")) {
+                tab.setContent(examList);
+            } else {
+                tab.setContent(message("Schedule created. This view is added in week 6;\n"
+                        + "for now all exams are listed in the Course View tab."));
+            }
+        }
+        views.getSelectionModel().select(2);
     }
 
     // ---------------------------------------------------------------- small dialogs
