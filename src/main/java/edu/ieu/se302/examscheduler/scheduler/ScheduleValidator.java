@@ -165,9 +165,10 @@ public final class ScheduleValidator {
 
     /**
      * Two exams on the same day that do not overlap are back-to-back if no normal slot of the
-     * period fits completely in the time between them.
+     * period fits completely in the time between them. The scheduler and the Student View use
+     * this too.
      */
-    static boolean areBackToBack(TimeSlot a, TimeSlot b, ExamPeriod period) {
+    public static boolean areBackToBack(TimeSlot a, TimeSlot b, ExamPeriod period) {
         if (!a.isSameDay(b) || a.overlaps(b)) {
             return false;
         }

@@ -9,8 +9,8 @@ import edu.ieu.se302.examscheduler.model.ExamAssignment;
 import edu.ieu.se302.examscheduler.model.ExamPeriod;
 import edu.ieu.se302.examscheduler.model.ExamPeriod.SlotHours;
 import edu.ieu.se302.examscheduler.model.Student;
-import edu.ieu.se302.examscheduler.scheduler.GreedyScheduler;
 import edu.ieu.se302.examscheduler.scheduler.NoSolutionAdvisor;
+import edu.ieu.se302.examscheduler.scheduler.ScheduleImprover;
 import edu.ieu.se302.examscheduler.scheduler.ScheduleResult;
 
 import java.io.IOException;
@@ -223,7 +223,8 @@ public class ScheduleService {
 
     /**
      * Runs the scheduling algorithm with the imported data, the exam period and the exams
-     * entered by hand, and keeps the result. If not every course could be placed, the advice
+     * entered by hand, and keeps the result. {@link ScheduleImprover} runs the greedy algorithm
+     * several times (at most about 2 seconds) and keeps the best result. If not every course could be placed, the advice
      * for the user (FR-15) is kept too.
      *
      * @throws IllegalStateException if no files were imported yet
@@ -233,7 +234,7 @@ public class ScheduleService {
             throw new IllegalStateException("Import the classroom file and the course file first.");
         }
         ExamPeriod used = getPeriod();
-        lastResult = new GreedyScheduler().schedule(courses, classrooms, used, manualExams);
+        lastResult = new ScheduleImprover().schedule(courses, classrooms, used, manualExams);
         lastAdvice = lastResult.isComplete() ? null
                 : new NoSolutionAdvisor().advise(lastResult, courses, classrooms, used, manualExams);
         return lastResult;

@@ -7,6 +7,7 @@ import edu.ieu.se302.examscheduler.model.ExamPeriod;
 import edu.ieu.se302.examscheduler.model.Schedule;
 import edu.ieu.se302.examscheduler.model.TimeSlot;
 
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -33,13 +34,16 @@ import java.util.Set;
  * </ol>
  * Every course is tried at most once in every slot, so the work is at most
  * (courses x slots) checks and the algorithm always finishes quickly (NFR-3).
+ * <p>
+ * The program uses {@link ScheduleImprover}, which runs this algorithm several times with
+ * different course orders and keeps the best result.
  */
 public class GreedyScheduler {
 
     private static final int MAX_EXAMS_PER_DAY = 2;
 
     /**
-     * Makes a schedule.
+     * Makes a schedule (version 1: the order above, the first slot that keeps the rules).
      *
      * @param courses     all courses read from the file
      * @param classrooms  all classrooms read from the file
@@ -48,8 +52,32 @@ public class GreedyScheduler {
      */
     public ScheduleResult schedule(List<Course> courses, List<Classroom> classrooms, ExamPeriod period,
                                    List<ExamAssignment> manualExams) {
+        return scheduleInOrder(defaultOrder(courses), classrooms, period, manualExams, false);
+    }
+
+    /** Step 3: most conflicts first, then most students first, then by course code. */
+    static List<Course> defaultOrder(List<Course> courses) {
+        Map<String, Integer> conflicts = countConflicts(courses);
+        List<Course> order = new ArrayList<>(courses);
+        order.sort(Comparator
+                .comparing((Course c) -> conflicts.getOrDefault(c.getCode(), 0)).reversed()
+                .thenComparing(Comparator.comparingInt(Course::getStudentCount).reversed())
+                .thenComparing(Course::getCode));
+        return order;
+    }
+
+    /**
+     * Places the courses in the given order (the improvement in {@link ScheduleImprover} tries
+     * several orders). Steps 1, 4 and 5 are the same as in version 1.
+     *
+     * @param evenDays if false, a course gets the first slot that keeps the rules; if true, it gets
+     *                 a slot on the day that has the fewest exams so far (NFR-5)
+     */
+    ScheduleResult scheduleInOrder(List<Course> order, List<Classroom> classrooms, ExamPeriod period,
+                                   List<ExamAssignment> manualExams, boolean evenDays) {
         Schedule schedule = new Schedule(period);
         Map<String, List<TimeSlot>> examsOfStudent = new HashMap<>();
+        int[] examsOfDay = new int[period.getNumberOfDays()];
 
         // 1) manual exams first, they are fixed
         Set<String> fixed = new HashSet<>();
@@ -57,45 +85,62 @@ public class GreedyScheduler {
             schedule.add(exam);
             fixed.add(exam.getCourse().getCode());
             remember(exam.getCourse(), exam.getTimeSlot(), examsOfStudent);
+            countDay(exam.getTimeSlot(), period, examsOfDay);
         }
-
-        // 2) and 3) conflicts and order
-        Map<String, Integer> conflicts = countConflicts(courses);
-        List<Course> toPlace = new ArrayList<>();
-        for (Course course : courses) {
-            if (!fixed.contains(course.getCode())) {
-                toPlace.add(course);
-            }
-        }
-        toPlace.sort(Comparator
-                .comparing((Course c) -> conflicts.getOrDefault(c.getCode(), 0)).reversed()
-                .thenComparing(Comparator.comparingInt(Course::getStudentCount).reversed())
-                .thenComparing(Course::getCode));
 
         // 4) try the slots
         List<TimeSlot> slots = period.getAllTimeSlots();
         List<Course> unplaced = new ArrayList<>();
-        for (Course course : toPlace) {
-            boolean placed = false;
-            for (TimeSlot slot : slots) {
-                if (!studentsCanTake(course, slot, examsOfStudent)) {
-                    continue;
-                }
-                List<Classroom> rooms = chooseRooms(course.getStudentCount(), freeRooms(classrooms, slot, schedule));
-                if (rooms == null) {
-                    continue;
-                }
-                schedule.add(new ExamAssignment(course, slot, rooms, false));
-                remember(course, slot, examsOfStudent);
-                placed = true;
-                break;
+        for (Course course : order) {
+            if (fixed.contains(course.getCode())) {
+                continue;
             }
-            // 5) no slot worked
-            if (!placed) {
+            if (!placeOne(course, slots, classrooms, schedule, examsOfStudent, examsOfDay, evenDays)) {
+                // 5) no slot worked
                 unplaced.add(course);
             }
         }
         return new ScheduleResult(schedule, unplaced);
+    }
+
+    /**
+     * Step 4 for one course: finds a slot and classrooms that keep the rules and adds the exam.
+     * Returns false if no slot works.
+     */
+    static boolean placeOne(Course course, List<TimeSlot> slots, List<Classroom> classrooms, Schedule schedule,
+                            Map<String, List<TimeSlot>> examsOfStudent, int[] examsOfDay, boolean evenDays) {
+        ExamPeriod period = schedule.getPeriod();
+        ExamAssignment best = null;
+        for (TimeSlot slot : slots) {
+            if (best != null && examsOfDay[slot.getDayIndex()] >= examsOfDay[best.getTimeSlot().getDayIndex()]) {
+                continue; // this slot cannot be better than the one already found
+            }
+            if (!studentsCanTake(course, slot, period, examsOfStudent)) {
+                continue;
+            }
+            List<Classroom> rooms = chooseRooms(course.getStudentCount(), freeRooms(classrooms, slot, schedule));
+            if (rooms == null) {
+                continue;
+            }
+            best = new ExamAssignment(course, slot, rooms, false);
+            if (!evenDays) {
+                break;
+            }
+        }
+        if (best == null) {
+            return false;
+        }
+        schedule.add(best);
+        remember(course, best.getTimeSlot(), examsOfStudent);
+        examsOfDay[best.getTimeSlot().getDayIndex()]++;
+        return true;
+    }
+
+    static void countDay(TimeSlot slot, ExamPeriod period, int[] examsOfDay) {
+        int day = (int) ChronoUnit.DAYS.between(period.getStartDate(), slot.getDate());
+        if (day >= 0 && day < examsOfDay.length) {
+            examsOfDay[day]++;
+        }
     }
 
     /** For every course, the number of other courses that share at least one student with it. */
@@ -119,14 +164,19 @@ public class GreedyScheduler {
         return result;
     }
 
-    private static void remember(Course course, TimeSlot slot, Map<String, List<TimeSlot>> examsOfStudent) {
+    static void remember(Course course, TimeSlot slot, Map<String, List<TimeSlot>> examsOfStudent) {
         for (String id : course.getStudentIds()) {
             examsOfStudent.computeIfAbsent(id, k -> new ArrayList<>()).add(slot);
         }
     }
 
-    /** The student rules: no clash, no back-to-back exams, at most 2 exams a day. */
-    private static boolean studentsCanTake(Course course, TimeSlot slot, Map<String, List<TimeSlot>> examsOfStudent) {
+    /**
+     * The student rules: no clash, no back-to-back exams, at most 2 exams a day.
+     * "Back-to-back" is checked with the times, in the same way as {@link ScheduleValidator}, so it
+     * also works for an exam entered by hand with its own times (for example 09:30–12:30).
+     */
+    static boolean studentsCanTake(Course course, TimeSlot slot, ExamPeriod period,
+                                   Map<String, List<TimeSlot>> examsOfStudent) {
         for (String id : course.getStudentIds()) {
             List<TimeSlot> taken = examsOfStudent.get(id);
             if (taken == null) {
@@ -134,7 +184,7 @@ public class GreedyScheduler {
             }
             int sameDay = 0;
             for (TimeSlot other : taken) {
-                if (other.overlaps(slot) || other.isNextTo(slot)) {
+                if (other.overlaps(slot) || ScheduleValidator.areBackToBack(other, slot, period)) {
                     return false;
                 }
                 if (other.isSameDay(slot)) {
@@ -149,7 +199,7 @@ public class GreedyScheduler {
     }
 
     /** Classrooms that have no exam at a time that overlaps the slot. */
-    private static List<Classroom> freeRooms(List<Classroom> classrooms, TimeSlot slot, Schedule schedule) {
+    static List<Classroom> freeRooms(List<Classroom> classrooms, TimeSlot slot, Schedule schedule) {
         List<Classroom> free = new ArrayList<>();
         for (Classroom room : classrooms) {
             boolean busy = schedule.getByClassroom(room.getName()).stream()
