@@ -1,5 +1,6 @@
 package edu.ieu.se302.examscheduler.ui;
 
+import edu.ieu.se302.examscheduler.io.ScheduleCsvExporter;
 import edu.ieu.se302.examscheduler.model.Classroom;
 import edu.ieu.se302.examscheduler.model.Course;
 import edu.ieu.se302.examscheduler.model.ExamAssignment;
@@ -36,8 +37,11 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -62,6 +66,7 @@ public class MainWindow {
     private Label scheduleStatus;
     private TabPane tabs;
     private List<ScheduleView> views;
+    private File lastExportFolder;
 
     public MainWindow(Stage stage) {
         this.stage = stage;
@@ -104,7 +109,8 @@ public class MainWindow {
         importFiles.setAccelerator(new KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN));
         reloadFiles = item(I18n.t("menu.file.reload"), this::reloadFiles);
         reloadFiles.setAccelerator(new KeyCodeCombination(KeyCode.R, KeyCombination.SHORTCUT_DOWN));
-        MenuItem exportCsv = item(I18n.t("menu.file.export"), this::notReadyYet);
+        MenuItem exportCsv = item(I18n.t("menu.file.export"), this::exportCsv);
+        exportCsv.setAccelerator(new KeyCodeCombination(KeyCode.E, KeyCombination.SHORTCUT_DOWN));
         MenuItem exit = item(I18n.t("menu.file.exit"), stage::close);
         file.getItems().addAll(importFiles, reloadFiles, exportCsv, new SeparatorMenuItem(), exit);
 
@@ -153,7 +159,7 @@ public class MainWindow {
         Button manual = button(I18n.t("button.manual"), this::manualExams);
         Button create = button(I18n.t("button.create"), this::createSchedule);
         create.setDefaultButton(true);
-        Button export = button(I18n.t("button.export"), this::notReadyYet);
+        Button export = button(I18n.t("button.export"), this::exportCsv);
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
 
@@ -367,6 +373,40 @@ public class MainWindow {
         }
         text.append("\n\n").append(I18n.t("advice.rules"));
         return text.toString();
+    }
+
+    // ---------------------------------------------------------------- export (FR-10)
+
+    /** Saves the last schedule as a CSV file with real dates and times (section 7.4 of the Design Document). */
+    private void exportCsv() {
+        ScheduleResult result = service.getLastResult();
+        if (result == null) {
+            alert(Alert.AlertType.INFORMATION, I18n.t("export.noScheduleTitle"), I18n.t("export.noScheduleText"));
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(I18n.t("export.title"));
+        chooser.setInitialFileName("exam_schedule_" + result.getSchedule().getPeriod().getStartDate() + ".csv");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(I18n.t("export.csvFiles"), "*.csv"));
+        if (lastExportFolder != null && lastExportFolder.isDirectory()) {
+            chooser.setInitialDirectory(lastExportFolder);
+        }
+        File file = chooser.showSaveDialog(stage);
+        if (file == null) {
+            return;
+        }
+        lastExportFolder = file.getParentFile();
+        try {
+            new ScheduleCsvExporter().write(result.getSchedule(), file.toPath());
+        } catch (IOException e) {
+            alert(Alert.AlertType.ERROR, I18n.t("export.errorTitle"), file.getName() + ": " + e.getMessage());
+            return;
+        }
+        String text = I18n.t("export.doneText", result.getSchedule().size(), file.getAbsolutePath());
+        if (!result.isComplete()) {
+            text += "\n\n" + I18n.t("export.notPlaced", result.getUnplacedCourses().size());
+        }
+        alert(Alert.AlertType.INFORMATION, I18n.t("export.doneTitle"), text);
     }
 
     // ---------------------------------------------------------------- small dialogs
