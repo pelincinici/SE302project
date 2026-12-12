@@ -2,6 +2,8 @@ package edu.ieu.se302.examscheduler.ui;
 
 import edu.ieu.se302.examscheduler.model.Classroom;
 import edu.ieu.se302.examscheduler.model.Course;
+import edu.ieu.se302.examscheduler.model.ExamAssignment;
+import edu.ieu.se302.examscheduler.model.ExamPeriod;
 import edu.ieu.se302.examscheduler.scheduler.NoSolutionAdvisor;
 import edu.ieu.se302.examscheduler.scheduler.ScheduleResult;
 import edu.ieu.se302.examscheduler.service.ScheduleService;
@@ -17,6 +19,8 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
@@ -108,8 +112,8 @@ public class MainWindow {
 
         Menu schedule = new Menu(I18n.t("menu.schedule"));
         schedule.getItems().addAll(
-                item(I18n.t("menu.schedule.period"), this::notReadyYet),
-                item(I18n.t("menu.schedule.manual"), this::notReadyYet),
+                item(I18n.t("menu.schedule.period"), this::periodSettings),
+                item(I18n.t("menu.schedule.manual"), this::manualExams),
                 new SeparatorMenuItem(),
                 item(I18n.t("menu.schedule.create"), this::createSchedule));
 
@@ -147,8 +151,8 @@ public class MainWindow {
 
     private HBox createToolbar() {
         Button importFiles = button(I18n.t("button.import"), this::importFiles);
-        Button period = button(I18n.t("button.period"), this::notReadyYet);
-        Button manual = button(I18n.t("button.manual"), this::notReadyYet);
+        Button period = button(I18n.t("button.period"), this::periodSettings);
+        Button manual = button(I18n.t("button.manual"), this::manualExams);
         Button create = button(I18n.t("button.create"), this::createSchedule);
         create.setDefaultButton(true);
         Button export = button(I18n.t("button.export"), this::notReadyYet);
@@ -245,14 +249,21 @@ public class MainWindow {
         }
     }
 
-    /** Reads the same files again, for example after they were changed in a text editor. */
+    /**
+     * Reads the same files again, for example after they were changed in a text editor (FR-9).
+     * If there was a schedule, it is created again with the new data.
+     */
     private void reloadFiles() {
         if (!service.hasFiles()) {
             return;
         }
+        boolean hadSchedule = service.getLastResult() != null;
         ImportCheck check = service.reloadFiles();
         if (check.isOk()) {
             updateAll();
+            if (hadSchedule) {
+                createSchedule();
+            }
             return;
         }
         StringBuilder errors = new StringBuilder();
@@ -262,6 +273,29 @@ public class MainWindow {
             }
         }
         alert(Alert.AlertType.WARNING, I18n.t("reload.errorTitle"), errors + "\n" + I18n.t("reload.errorText"));
+    }
+
+    // ---------------------------------------------------------------- exam period and manual exams (FR-3, FR-18)
+
+    private void periodSettings() {
+        new ExamPeriodDialog(stage, service.getPeriod()).showAndWait().ifPresent(period -> {
+            List<ExamAssignment> removed = service.setPeriod(period);
+            updateAll();
+            if (!removed.isEmpty()) {
+                String codes = removed.stream().map(e -> e.getCourse().getCode()).collect(Collectors.joining(", "));
+                alert(Alert.AlertType.INFORMATION, I18n.t("period.removedTitle"), I18n.t("period.removedText", codes));
+            }
+        });
+    }
+
+    private void manualExams() {
+        if (!service.hasFiles()) {
+            alert(Alert.AlertType.INFORMATION, I18n.t("create.noFilesTitle"), I18n.t("manual.noFilesText"));
+            return;
+        }
+        if (new ManualExamsDialog(stage, service).showAndWait()) {
+            updateAll();
+        }
     }
 
     // ---------------------------------------------------------------- create schedule
@@ -319,7 +353,17 @@ public class MainWindow {
             text.setMaxWidth(520);
             alert.getDialogPane().setContent(text);
             alert.initOwner(stage);
-            alert.showAndWait();
+            // FR-15: the system can make the exam period longer and try again
+            ButtonType useDays = new ButtonType(I18n.t("advice.useDays", advice.suggestedDays()),
+                    ButtonBar.ButtonData.YES);
+            if (advice.hasSuggestedDays()) {
+                alert.getButtonTypes().setAll(useDays, ButtonType.CLOSE);
+            }
+            if (alert.showAndWait().filter(useDays::equals).isPresent()) {
+                ExamPeriod now = service.getPeriod();
+                service.setPeriod(new ExamPeriod(now.getStartDate(), advice.suggestedDays(), now.getSlotHours()));
+                createSchedule();
+            }
         });
     }
 

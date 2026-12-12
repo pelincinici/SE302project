@@ -8,10 +8,13 @@ import edu.ieu.se302.examscheduler.model.Course;
 import edu.ieu.se302.examscheduler.model.ExamAssignment;
 import edu.ieu.se302.examscheduler.model.ExamPeriod;
 import edu.ieu.se302.examscheduler.model.ExamPeriod.SlotHours;
+import edu.ieu.se302.examscheduler.model.Schedule;
 import edu.ieu.se302.examscheduler.model.Student;
+import edu.ieu.se302.examscheduler.model.TimeSlot;
 import edu.ieu.se302.examscheduler.scheduler.NoSolutionAdvisor;
 import edu.ieu.se302.examscheduler.scheduler.ScheduleImprover;
 import edu.ieu.se302.examscheduler.scheduler.ScheduleResult;
+import edu.ieu.se302.examscheduler.scheduler.ScheduleValidator;
 
 import java.io.IOException;
 import java.nio.file.NoSuchFileException;
@@ -20,6 +23,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -208,10 +212,109 @@ public class ScheduleService {
         return period == null;
     }
 
-    /** Sets the exam period (the Exam Period Settings window uses this). The old schedule is cleared. */
-    public void setPeriod(ExamPeriod period) {
+    /**
+     * Sets the exam period (the Exam Period Settings window uses this). The old schedule is cleared.
+     * Exams entered by hand keep their date and times; the ones whose date is not in the new period
+     * are removed.
+     *
+     * @return the exams entered by hand that were removed (empty if none)
+     */
+    public List<ExamAssignment> setPeriod(ExamPeriod period) {
         this.period = period;
+        List<ExamAssignment> removed = new ArrayList<>();
+        List<ExamAssignment> kept = new ArrayList<>();
+        for (ExamAssignment exam : manualExams) {
+            TimeSlot old = exam.getTimeSlot();
+            if (isInPeriod(old.getDate(), period)) {
+                kept.add(new ExamAssignment(exam.getCourse(),
+                        manualTimeSlot(period, old.getDate(), old.getStart(), old.getEnd()), exam.getClassrooms(), true));
+            } else {
+                removed.add(exam);
+            }
+        }
+        manualExams.clear();
+        manualExams.addAll(kept);
         clearSchedule();
+        return removed;
+    }
+
+    // ---------------------------------------------------------------- exams entered by hand (FR-18)
+
+    /**
+     * Makes an exam entered by hand for a date and times in the exam period. dayIndex is the day of
+     * the period; slotIndex is the first normal slot that overlaps the times (the scheduler checks
+     * "back-to-back" with the times, so this number is only for showing and sorting).
+     *
+     * @throws IllegalArgumentException if the date is not in the exam period or the end is not after the start
+     */
+    public ExamAssignment manualExam(Course course, LocalDate date, LocalTime start, LocalTime end,
+                                     List<Classroom> rooms) {
+        ExamPeriod used = getPeriod();
+        if (!isInPeriod(date, used)) {
+            throw new IllegalArgumentException(date + " is not in the exam period");
+        }
+        return new ExamAssignment(course, manualTimeSlot(used, date, start, end), rooms, true);
+    }
+
+    /**
+     * Adds an exam entered by hand if it keeps all rules together with the other exams entered by
+     * hand: classroom free, enough seats, no student with two exams at the same time, back-to-back
+     * or more than 2 a day (checked by ScheduleValidator). The old schedule is cleared.
+     *
+     * @return the problems found; if the list is empty, the exam was added
+     */
+    public List<String> addManualExam(ExamAssignment exam) {
+        String code = exam.getCourse().getCode();
+        if (manualExams.stream().anyMatch(e -> e.getCourse().getCode().equals(code))) {
+            return List.of(code + " already has an exam entered by hand; remove it first");
+        }
+        Schedule test = new Schedule(getPeriod());
+        try {
+            for (ExamAssignment other : manualExams) {
+                test.add(other);
+            }
+            test.add(exam);
+        } catch (IllegalArgumentException e) {
+            return List.of(e.getMessage());
+        }
+        List<String> problems = new ScheduleValidator().validate(test, classrooms);
+        if (problems.isEmpty()) {
+            manualExams.add(exam);
+            clearSchedule();
+        }
+        return problems;
+    }
+
+    /** Removes the exam entered by hand for a course. Returns false if there was none. */
+    public boolean removeManualExam(String courseCode) {
+        boolean removed = manualExams.removeIf(e -> e.getCourse().getCode().equals(courseCode));
+        if (removed) {
+            clearSchedule();
+        }
+        return removed;
+    }
+
+    static TimeSlot manualTimeSlot(ExamPeriod period, LocalDate date, LocalTime start, LocalTime end) {
+        int dayIndex = (int) ChronoUnit.DAYS.between(period.getStartDate(), date);
+        int slotIndex = 0;
+        List<SlotHours> hours = period.getSlotHours();
+        for (int i = hours.size() - 1; i >= 0; i--) {
+            if (!hours.get(i).start().isAfter(start)) {
+                slotIndex = i; // last slot that starts before (or when) the exam starts
+                break;
+            }
+        }
+        for (int i = 0; i < hours.size(); i++) {
+            if (hours.get(i).start().isBefore(end) && start.isBefore(hours.get(i).end())) {
+                slotIndex = i; // first slot that overlaps the exam
+                break;
+            }
+        }
+        return new TimeSlot(date, dayIndex, slotIndex, start, end);
+    }
+
+    private static boolean isInPeriod(LocalDate date, ExamPeriod period) {
+        return !date.isBefore(period.getStartDate()) && !date.isAfter(period.getEndDate());
     }
 
     /** For example "9 November 2026, 5 days x 4 slots (default)". */
