@@ -12,9 +12,7 @@ import edu.ieu.se302.examscheduler.service.ScheduleService.ImportCheck;
 
 import javafx.concurrent.Task;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.Cursor;
-import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -210,7 +208,7 @@ public class MainWindow {
     private static final String[] VIEW_KEYS = {"view.classroom", "view.student", "view.course", "view.day"};
 
     private TabPane createViews() {
-        views = List.of(new ClassroomView(), new NotReadyView(), new CourseView(), new NotReadyView());
+        views = List.of(new ClassroomView(), new StudentView(), new CourseView(), new DayView());
         tabs = new TabPane();
         for (int i = 0; i < views.size(); i++) {
             Tab tab = new Tab(I18n.t(VIEW_KEYS[i]), views.get(i).getNode());
@@ -219,26 +217,6 @@ public class MainWindow {
         }
         BorderPane.setMargin(tabs, new Insets(6, 16, 16, 16));
         return tabs;
-    }
-
-    /** Student View and Day View are added by B2 in the next commit. */
-    private static final class NotReadyView implements ScheduleView {
-        private final Label label = new Label(I18n.t("view.notReady"));
-        private final VBox box = new VBox(label);
-
-        NotReadyView() {
-            box.setAlignment(Pos.CENTER);
-        }
-
-        @Override
-        public Node getNode() {
-            return box;
-        }
-
-        @Override
-        public void refresh(ScheduleService service) {
-            // nothing to show yet
-        }
     }
 
     // ---------------------------------------------------------------- files (FR-1, FR-2, FR-9, FR-16)
