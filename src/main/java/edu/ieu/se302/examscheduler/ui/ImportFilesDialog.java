@@ -52,33 +52,33 @@ public class ImportFilesDialog {
     public ImportFilesDialog(Window owner, ScheduleService service) {
         this.service = service;
         dialog.initOwner(owner);
-        dialog.setTitle("Import Files");
+        dialog.setTitle(I18n.t("import.title"));
         dialog.setHeaderText(null);
 
         if (service.hasFiles()) {
             classroomField.setText(service.getClassroomFile().toString());
             courseField.setText(service.getCourseFile().toString());
         }
-        classroomField.setPromptText("Select the classroom file...");
-        courseField.setPromptText("Select the course attendance file...");
+        classroomField.setPromptText(I18n.t("import.classroomPrompt"));
+        courseField.setPromptText(I18n.t("import.coursePrompt"));
         errorBox.setWrapText(true);
         errorBox.setMaxWidth(Double.MAX_VALUE);
         hide(errorBox);
 
         VBox content = new VBox(8,
-                new Label("Select the required CSV files to prepare an exam schedule."),
-                fileSection("Classroom capacities file", classroomField,
-                        "Contains classroom names and seating capacities.", classroomResult),
+                new Label(I18n.t("import.intro")),
+                fileSection(I18n.t("import.classroomFile"), classroomField,
+                        I18n.t("import.classroomHint"), classroomResult),
                 new Separator(),
-                fileSection("Course attendance lists file", courseField,
-                        "Contains course codes and the students registered for each course.", courseResult),
+                fileSection(I18n.t("import.courseFile"), courseField,
+                        I18n.t("import.courseHint"), courseResult),
                 errorBox,
-                small("Both files use the sample CSV formats provided for the project (see Help > User Guide)."));
+                small(I18n.t("import.formatNote")));
         content.setPadding(new Insets(10, 4, 4, 4));
         content.setPrefWidth(620);
         dialog.getDialogPane().setContent(content);
 
-        ButtonType importType = new ButtonType("Import Files", ButtonBar.ButtonData.OK_DONE);
+        ButtonType importType = new ButtonType(I18n.t("import.button"), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, importType);
         // keep the window open when a file has an error
         dialog.getDialogPane().lookupButton(importType).addEventFilter(ActionEvent.ACTION, event -> {
@@ -98,9 +98,9 @@ public class ImportFilesDialog {
     private boolean tryImport() {
         ImportCheck check = service.importFiles(pathOf(classroomField), pathOf(courseField));
         showResult(classroomResult, check.classrooms(),
-                check.classrooms().items().size() + " classrooms read (" + check.totalSeats() + " seats)");
+                I18n.t("import.classroomsRead", check.classrooms().items().size(), check.totalSeats()));
         showResult(courseResult, check.courses(),
-                check.courses().items().size() + " courses read (" + check.studentCount() + " students)");
+                I18n.t("import.coursesRead", check.courses().items().size(), check.studentCount()));
 
         StringBuilder errors = new StringBuilder();
         for (FileCheck<?> file : new FileCheck<?>[]{check.classrooms(), check.courses()}) {
@@ -111,7 +111,7 @@ public class ImportFilesDialog {
         if (check.isOk()) {
             return true;
         }
-        errorBox.setText(errors + "Fix the file in a text editor and select Import Files again.");
+        errorBox.setText(errors + I18n.t("import.fixFile"));
         errorBox.setStyle(ERROR_STYLE);
         show(errorBox);
         dialog.getDialogPane().getScene().getWindow().sizeToScene();
@@ -137,7 +137,7 @@ public class ImportFilesDialog {
     private VBox fileSection(String title, TextField field, String hint, Label result) {
         Label heading = new Label(title);
         heading.setStyle("-fx-font-weight: bold;");
-        Button browse = new Button("Browse...");
+        Button browse = new Button(I18n.t("import.browse"));
         browse.setOnAction(e -> browse(title, field));
         HBox.setHgrow(field, Priority.ALWAYS);
         HBox row = new HBox(10, field, browse);
@@ -149,8 +149,8 @@ public class ImportFilesDialog {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(title);
         chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("CSV and text files", "*.csv", "*.txt"),
-                new FileChooser.ExtensionFilter("All files", "*.*"));
+                new FileChooser.ExtensionFilter(I18n.t("files.csv"), "*.csv", "*.txt"),
+                new FileChooser.ExtensionFilter(I18n.t("files.all"), "*.*"));
         if (lastFolder != null && lastFolder.isDirectory()) {
             chooser.setInitialDirectory(lastFolder);
         }

@@ -1,19 +1,23 @@
 package edu.ieu.se302.examscheduler.ui;
 
+import edu.ieu.se302.examscheduler.model.Classroom;
 import edu.ieu.se302.examscheduler.model.Course;
-import edu.ieu.se302.examscheduler.model.ExamAssignment;
+import edu.ieu.se302.examscheduler.scheduler.NoSolutionAdvisor;
 import edu.ieu.se302.examscheduler.scheduler.ScheduleResult;
 import edu.ieu.se302.examscheduler.service.ScheduleService;
 import edu.ieu.se302.examscheduler.service.ScheduleService.FileCheck;
 import edu.ieu.se302.examscheduler.service.ScheduleService.ImportCheck;
 
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
@@ -32,86 +36,103 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * The main window: menus, toolbar buttons, status line and the four view tabs.
- * Import Files, Reload Files and Create Schedule work; the other dialogs and the real views are
- * added in the next weeks (until then the Course View tab lists all exams).
  * Layout follows the screen sketches in docs/ui.
+ * <p>
+ * Every text comes from {@link I18n}. When the language is changed from the Language menu, the
+ * content of the window is built again in the new language; the imported data and the schedule
+ * stay, because they are kept in {@link ScheduleService}.
  */
 public class MainWindow {
 
-    public static final String TITLE = "Exam Scheduling System - Student Affairs";
-
     private final Stage stage;
     private final ScheduleService service = new ScheduleService();
-    private final MenuItem reloadFiles = new MenuItem("Reload Files");
-    private final Label filesStatus = new Label("Files: Not imported");
-    private final Label periodStatus = new Label("Exam period: Not configured");
-    private final Label scheduleStatus = new Label("Schedule: Not generated");
-    private final TabPane views = new TabPane();
-    /** Temporary list of all exams in the Course View tab, until the real views are added (week 6). */
-    private final ListView<String> examList = new ListView<>();
+
+    // built by createRoot(), again after the language changes
+    private MenuItem reloadFiles;
+    private Label filesStatus;
+    private Label periodStatus;
+    private Label scheduleStatus;
+    private TabPane tabs;
+    private List<ScheduleView> views;
 
     public MainWindow(Stage stage) {
         this.stage = stage;
     }
 
     public void show() {
-        BorderPane root = new BorderPane();
-        root.setTop(new VBox(createMenuBar(), createToolbar(), createStatusLine()));
-        root.setCenter(createViews());
-
-        stage.setTitle(TITLE);
-        stage.setScene(new Scene(root, 1100, 700));
+        stage.setScene(new Scene(createRoot(), 1100, 700));
         stage.setMinWidth(900);
         stage.setMinHeight(600);
         stage.show();
     }
 
+    private Parent createRoot() {
+        // JavaFX's own texts (OK / Cancel buttons, date picker) follow the default language
+        Locale.setDefault(I18n.getLocale());
+        stage.setTitle(I18n.t("app.title"));
+        BorderPane root = new BorderPane();
+        root.setTop(new VBox(createMenuBar(), createToolbar(), createStatusLine()));
+        root.setCenter(createViews());
+        updateAll();
+        return root;
+    }
+
+    /** Builds the window again in the language chosen now; the selected tab stays selected. */
+    private void changeLanguage(Locale language) {
+        if (language.equals(I18n.getLocale())) {
+            return;
+        }
+        I18n.choose(language);
+        int selected = tabs.getSelectionModel().getSelectedIndex();
+        stage.getScene().setRoot(createRoot());
+        tabs.getSelectionModel().select(selected);
+    }
+
     // ---------------------------------------------------------------- menus
 
     private MenuBar createMenuBar() {
-        Menu file = new Menu("File");
-        MenuItem importFiles = item("Import Files...", this::importFiles);
+        Menu file = new Menu(I18n.t("menu.file"));
+        MenuItem importFiles = item(I18n.t("menu.file.import"), this::importFiles);
         importFiles.setAccelerator(new KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN));
-        reloadFiles.setOnAction(e -> reloadFiles());
+        reloadFiles = item(I18n.t("menu.file.reload"), this::reloadFiles);
         reloadFiles.setAccelerator(new KeyCodeCombination(KeyCode.R, KeyCombination.SHORTCUT_DOWN));
-        reloadFiles.setDisable(true);
-        MenuItem exportCsv = item("Export CSV...", this::notReadyYet);
-        MenuItem exit = item("Exit", stage::close);
+        MenuItem exportCsv = item(I18n.t("menu.file.export"), this::notReadyYet);
+        MenuItem exit = item(I18n.t("menu.file.exit"), stage::close);
         file.getItems().addAll(importFiles, reloadFiles, exportCsv, new SeparatorMenuItem(), exit);
 
-        Menu schedule = new Menu("Schedule");
+        Menu schedule = new Menu(I18n.t("menu.schedule"));
         schedule.getItems().addAll(
-                item("Exam Period Settings...", this::notReadyYet),
-                item("Manual Exams...", this::notReadyYet),
+                item(I18n.t("menu.schedule.period"), this::notReadyYet),
+                item(I18n.t("menu.schedule.manual"), this::notReadyYet),
                 new SeparatorMenuItem(),
-                item("Create Schedule", this::createSchedule));
+                item(I18n.t("menu.schedule.create"), this::createSchedule));
 
-        Menu view = new Menu("View");
-        for (int i = 0; i < 4; i++) {
+        Menu view = new Menu(I18n.t("menu.view"));
+        for (int i = 0; i < VIEW_KEYS.length; i++) {
             int index = i;
-            view.getItems().add(item(VIEW_NAMES[i], () -> views.getSelectionModel().select(index)));
+            view.getItems().add(item(I18n.t(VIEW_KEYS[i]), () -> tabs.getSelectionModel().select(index)));
         }
 
-        Menu language = new Menu("Language");
+        Menu language = new Menu(I18n.t("menu.language"));
         ToggleGroup languages = new ToggleGroup();
-        RadioMenuItem english = new RadioMenuItem("English");
-        RadioMenuItem turkish = new RadioMenuItem("Türkçe");
-        english.setToggleGroup(languages);
-        turkish.setToggleGroup(languages);
-        english.setSelected(true);
-        turkish.setOnAction(e -> notReadyYet());
-        language.getItems().addAll(english, turkish);
+        for (Locale locale : I18n.LANGUAGES) {
+            RadioMenuItem choice = new RadioMenuItem(I18n.languageName(locale));
+            choice.setToggleGroup(languages);
+            choice.setSelected(locale.equals(I18n.getLocale()));
+            choice.setOnAction(e -> changeLanguage(locale));
+            language.getItems().add(choice);
+        }
 
-        Menu help = new Menu("Help");
-        MenuItem guide = item("User Guide", this::notReadyYet);
+        Menu help = new Menu(I18n.t("menu.help"));
+        MenuItem guide = item(I18n.t("menu.help.guide"), this::notReadyYet);
         guide.setAccelerator(new KeyCodeCombination(KeyCode.F1));
-        help.getItems().addAll(guide, item("About", this::showAbout));
+        help.getItems().addAll(guide, item(I18n.t("menu.help.about"), this::showAbout));
 
         return new MenuBar(file, schedule, view, language, help);
     }
@@ -125,12 +146,12 @@ public class MainWindow {
     // ---------------------------------------------------------------- toolbar and status
 
     private HBox createToolbar() {
-        Button importFiles = button("Import Files", this::importFiles);
-        Button period = button("Exam Period Settings", this::notReadyYet);
-        Button manual = button("Manual Exams", this::notReadyYet);
-        Button create = button("Create Schedule", this::createSchedule);
+        Button importFiles = button(I18n.t("button.import"), this::importFiles);
+        Button period = button(I18n.t("button.period"), this::notReadyYet);
+        Button manual = button(I18n.t("button.manual"), this::notReadyYet);
+        Button create = button(I18n.t("button.create"), this::createSchedule);
         create.setDefaultButton(true);
-        Button export = button("Export CSV", this::notReadyYet);
+        Button export = button(I18n.t("button.export"), this::notReadyYet);
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
 
@@ -146,6 +167,9 @@ public class MainWindow {
     }
 
     private HBox createStatusLine() {
+        filesStatus = new Label();
+        periodStatus = new Label();
+        scheduleStatus = new Label();
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
         HBox line = new HBox(40, filesStatus, periodStatus, space, scheduleStatus);
@@ -153,49 +177,82 @@ public class MainWindow {
         return line;
     }
 
+    /** Shows the state of the service in the status line and in the four views. */
+    private void updateAll() {
+        reloadFiles.setDisable(!service.hasFiles());
+        filesStatus.setText(service.hasFiles()
+                ? I18n.t("status.files.imported", service.getClassrooms().size(), service.getCourses().size(),
+                service.getStudents().size())
+                : I18n.t("status.files.none"));
+        periodStatus.setText(I18n.t("status.period", I18n.period(service.getPeriod()))
+                + (service.isDefaultPeriod() ? " " + I18n.t("status.period.default") : ""));
+
+        ScheduleResult result = service.getLastResult();
+        if (result == null) {
+            scheduleStatus.setText(I18n.t("status.schedule.none"));
+        } else if (result.isComplete()) {
+            scheduleStatus.setText(I18n.t("status.schedule.done", result.getSchedule().size()));
+        } else {
+            scheduleStatus.setText(I18n.t("status.schedule.partial", result.getSchedule().size(),
+                    service.getCourses().size()));
+        }
+        for (ScheduleView view : views) {
+            view.refresh(service);
+        }
+    }
+
     // ---------------------------------------------------------------- views
 
-    private static final String[] VIEW_NAMES = {"Classroom View", "Student View", "Course View", "Day View"};
+    private static final String[] VIEW_KEYS = {"view.classroom", "view.student", "view.course", "view.day"};
 
     private TabPane createViews() {
-        for (String name : VIEW_NAMES) {
-            Tab tab = new Tab(name);
+        views = List.of(new ClassroomView(), new NotReadyView(), new CourseView(), new NotReadyView());
+        tabs = new TabPane();
+        for (int i = 0; i < views.size(); i++) {
+            Tab tab = new Tab(I18n.t(VIEW_KEYS[i]), views.get(i).getNode());
             tab.setClosable(false);
-            views.getTabs().add(tab);
+            tabs.getTabs().add(tab);
         }
-        showEmptyViews();
-        BorderPane.setMargin(views, new Insets(6, 16, 16, 16));
-        return views;
+        BorderPane.setMargin(tabs, new Insets(6, 16, 16, 16));
+        return tabs;
     }
 
-    private void showEmptyViews() {
-        for (Tab tab : views.getTabs()) {
-            tab.setContent(message("No schedule generated yet.\n"
-                    + "Import the CSV files, set the exam period, then select Create Schedule."));
-        }
-    }
+    /** Student View and Day View are added by B2 in the next commit. */
+    private static final class NotReadyView implements ScheduleView {
+        private final Label label = new Label(I18n.t("view.notReady"));
+        private final VBox box = new VBox(label);
 
-    private static VBox message(String text) {
-        Label label = new Label(text);
-        label.setAlignment(Pos.CENTER);
-        VBox box = new VBox(label);
-        box.setAlignment(Pos.CENTER);
-        return box;
+        NotReadyView() {
+            box.setAlignment(Pos.CENTER);
+        }
+
+        @Override
+        public Node getNode() {
+            return box;
+        }
+
+        @Override
+        public void refresh(ScheduleService service) {
+            // nothing to show yet
+        }
     }
 
     // ---------------------------------------------------------------- files (FR-1, FR-2, FR-9, FR-16)
 
     private void importFiles() {
         if (new ImportFilesDialog(stage, service).showAndWait()) {
-            filesChanged();
+            updateAll();
         }
     }
 
     /** Reads the same files again, for example after they were changed in a text editor. */
     private void reloadFiles() {
+        if (!service.hasFiles()) {
+            return;
+        }
         ImportCheck check = service.reloadFiles();
         if (check.isOk()) {
-            filesChanged();
+            updateAll();
             return;
         }
         StringBuilder errors = new StringBuilder();
@@ -204,93 +261,106 @@ public class MainWindow {
                 errors.append(file.error()).append("\n");
             }
         }
-        Alert alert = new Alert(Alert.AlertType.WARNING,
-                errors + "\nThe files were not loaded again; the data imported before is still used.\n"
-                        + "Fix the file in a text editor and select Reload Files again.");
-        alert.setHeaderText("A file has an error");
-        alert.initOwner(stage);
-        alert.showAndWait();
-    }
-
-    private void filesChanged() {
-        filesStatus.setText("Files: " + service.describeFiles());
-        reloadFiles.setDisable(false);
-        // the data changed, so an old schedule is not valid any more
-        scheduleStatus.setText("Schedule: Not generated");
-        showEmptyViews();
+        alert(Alert.AlertType.WARNING, I18n.t("reload.errorTitle"), errors + "\n" + I18n.t("reload.errorText"));
     }
 
     // ---------------------------------------------------------------- create schedule
 
-    /** Runs the algorithm with the imported files and shows the result (FR-4; FR-15 if not every course fits). */
+    /**
+     * Runs the algorithm with the imported files and shows the result (FR-4; FR-15 if not every
+     * course fits). The algorithm may take up to about 2 seconds, so it runs in the background and
+     * the window waits with a busy cursor.
+     */
     private void createSchedule() {
         if (!service.hasFiles()) {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION,
-                    "Import the classroom file and the course file first (File > Import Files).");
-            alert.setHeaderText("No files imported");
-            alert.initOwner(stage);
-            alert.showAndWait();
+            alert(Alert.AlertType.INFORMATION, I18n.t("create.noFilesTitle"), I18n.t("create.noFilesText"));
             return;
         }
-        ScheduleResult result = service.createSchedule();
-        int placed = result.getSchedule().size();
-        int total = service.getCourses().size();
-        periodStatus.setText("Exam period: " + service.describePeriod());
-        showExams(result);
+        Parent root = stage.getScene().getRoot();
+        root.setDisable(true);
+        stage.getScene().setCursor(Cursor.WAIT);
+        scheduleStatus.setText(I18n.t("status.schedule.running"));
 
-        if (result.isComplete()) {
-            scheduleStatus.setText("Schedule: Generated (" + placed + " exams)");
-            return;
-        }
-        scheduleStatus.setText("Schedule: No solution (" + placed + " of " + total + " courses placed)");
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setHeaderText("No solution");
-        Label text = new Label(service.getLastAdvice().map(a -> a.message()).orElse(""));
-        text.setWrapText(true);
-        text.setMaxWidth(520);
-        alert.getDialogPane().setContent(text);
-        alert.initOwner(stage);
-        alert.showAndWait();
+        Task<ScheduleResult> task = new Task<>() {
+            @Override
+            protected ScheduleResult call() {
+                return service.createSchedule();
+            }
+        };
+        task.setOnSucceeded(e -> {
+            finishWaiting(root);
+            scheduleCreated(task.getValue());
+        });
+        task.setOnFailed(e -> {
+            finishWaiting(root);
+            updateAll();
+            alert(Alert.AlertType.ERROR, I18n.t("create.errorTitle"), String.valueOf(task.getException().getMessage()));
+        });
+        Thread thread = new Thread(task, "create-schedule");
+        thread.setDaemon(true);
+        thread.start();
     }
 
-    /** Fills the temporary exam list: placed exams by course code, then the courses that were not placed. */
-    private void showExams(ScheduleResult result) {
-        List<String> lines = new ArrayList<>();
-        List<ExamAssignment> exams = new ArrayList<>(result.getSchedule().getAssignments());
-        exams.sort(Comparator.comparing(e -> e.getCourse().getCode()));
-        for (ExamAssignment exam : exams) {
-            lines.add(exam + (exam.isEnteredByUser() ? "   (entered by hand)" : ""));
-        }
-        for (Course course : result.getUnplacedCourses()) {
-            lines.add(course.getCode() + " - not placed");
-        }
-        examList.getItems().setAll(lines);
+    private void finishWaiting(Parent root) {
+        root.setDisable(false);
+        stage.getScene().setCursor(Cursor.DEFAULT);
+    }
 
-        for (Tab tab : views.getTabs()) {
-            if (tab.getText().equals("Course View")) {
-                tab.setContent(examList);
+    private void scheduleCreated(ScheduleResult result) {
+        updateAll();
+        if (result.isComplete()) {
+            return;
+        }
+        service.getLastAdvice().ifPresent(advice -> {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setHeaderText(I18n.t("advice.title"));
+            Label text = new Label(adviceText(advice));
+            text.setWrapText(true);
+            text.setMaxWidth(520);
+            alert.getDialogPane().setContent(text);
+            alert.initOwner(stage);
+            alert.showAndWait();
+        });
+    }
+
+    /** The advice of NoSolutionAdvisor in the language in use (FR-15). */
+    private String adviceText(NoSolutionAdvisor.Advice advice) {
+        int allSeats = service.getClassrooms().stream().mapToInt(Classroom::getCapacity).sum();
+        String codes = advice.unplaced().stream().map(Course::getCode).collect(Collectors.joining(", "));
+        StringBuilder text = new StringBuilder();
+        text.append(I18n.t("advice.unplaced", advice.unplaced().size(), service.getCourses().size(), codes))
+                .append("\n").append(I18n.t("advice.addDays")).append("\n");
+        for (Course course : advice.tooBig()) {
+            text.append("\n").append(I18n.t("advice.tooBig", course.getCode(), course.getStudentCount(), allSeats));
+        }
+        if (advice.unplaced().size() > advice.tooBig().size()) {
+            text.append("\n");
+            if (advice.hasSuggestedDays()) {
+                int extra = advice.suggestedDays() - service.getPeriod().getNumberOfDays();
+                text.append(I18n.t(advice.tooBig().isEmpty() ? "advice.suggest" : "advice.suggestOthers",
+                        advice.suggestedDays(), extra));
             } else {
-                tab.setContent(message("Schedule created. This view is added in week 6;\n"
-                        + "for now all exams are listed in the Course View tab."));
+                text.append(I18n.t("advice.noSuggest", NoSolutionAdvisor.MAX_EXTRA_DAYS));
             }
         }
-        views.getSelectionModel().select(2);
+        text.append("\n\n").append(I18n.t("advice.rules"));
+        return text.toString();
     }
 
     // ---------------------------------------------------------------- small dialogs
 
-    private void notReadyYet() {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION, "This part is not ready yet.");
-        alert.setHeaderText(null);
+    private void alert(Alert.AlertType type, String header, String text) {
+        Alert alert = new Alert(type, text);
+        alert.setHeaderText(header);
         alert.initOwner(stage);
         alert.showAndWait();
     }
 
+    private void notReadyYet() {
+        alert(Alert.AlertType.INFORMATION, null, I18n.t("notReady"));
+    }
+
     private void showAbout() {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION,
-                "Exam Scheduling System\nSE302 Section 2, Team 1\n2026");
-        alert.setHeaderText("About");
-        alert.initOwner(stage);
-        alert.showAndWait();
+        alert(Alert.AlertType.INFORMATION, I18n.t("about.title"), I18n.t("about.text"));
     }
 }
