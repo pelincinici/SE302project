@@ -76,6 +76,10 @@ public class CourseStudentReader {
                     "course \"" + currentCode + "\" has no student list");
         }
         if (courses.isEmpty()) {
+            if (lines.stream().allMatch(String::isBlank)) {
+                // an empty file has no line 0; the message points to line 1
+                throw new FileFormatException(fileName, 1, "the file is empty; no courses found in the file");
+            }
             throw new FileFormatException(fileName, lines.size(), "no courses found in the file");
         }
         return courses;

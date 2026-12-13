@@ -96,6 +96,7 @@ public class MainWindow {
             return;
         }
         I18n.choose(language);
+        HelpWindow.closeIfOpen();
         int selected = tabs.getSelectionModel().getSelectedIndex();
         stage.getScene().setRoot(createRoot());
         tabs.getSelectionModel().select(selected);
@@ -138,7 +139,7 @@ public class MainWindow {
         }
 
         Menu help = new Menu(I18n.t("menu.help"));
-        MenuItem guide = item(I18n.t("menu.help.guide"), this::notReadyYet);
+        MenuItem guide = item(I18n.t("menu.help.guide"), () -> HelpWindow.show(stage));
         guide.setAccelerator(new KeyCodeCombination(KeyCode.F1));
         help.getItems().addAll(guide, item(I18n.t("menu.help.about"), this::showAbout));
 
@@ -416,10 +417,6 @@ public class MainWindow {
         alert.setHeaderText(header);
         alert.initOwner(stage);
         alert.showAndWait();
-    }
-
-    private void notReadyYet() {
-        alert(Alert.AlertType.INFORMATION, null, I18n.t("notReady"));
     }
 
     private void showAbout() {

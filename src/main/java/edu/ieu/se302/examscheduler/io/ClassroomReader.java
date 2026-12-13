@@ -80,6 +80,10 @@ public class ClassroomReader {
         }
 
         if (classrooms.isEmpty()) {
+            if (lines.stream().allMatch(String::isBlank)) {
+                // an empty file has no line 0; the message points to line 1
+                throw new FileFormatException(fileName, 1, "the file is empty; no classrooms found in the file");
+            }
             throw new FileFormatException(fileName, lines.size(), "no classrooms found in the file");
         }
         return classrooms;

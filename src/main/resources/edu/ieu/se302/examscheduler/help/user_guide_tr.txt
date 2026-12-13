@@ -1,0 +1,167 @@
+# Başlarken
+Bu program Öğrenci İşleri için bir sınav döneminin sınav programını hazırlar. Her sınavı bir slota ve bir dersliğe yerleştirir; hiçbir öğrencinin art arda iki slotta sınavı olmaz, hiçbir öğrencinin bir günde 2'den fazla sınavı olmaz.
+
+Sınav programı hazırlamak için:
+
+1. Derslik dosyasını ve ders katılım dosyasını içe aktarın (Dosya > Dosyaları İçe Aktar).
+2. Başlangıç tarihini, sınav günü sayısını ve slot saatlerini girin (Program > Sınav Dönemi Ayarları).
+3. (İsteğe bağlı) Normal bir slota sığmayan sınavları ekleyin, örneğin 3 saatlik bir sınav (Program > Elle Girilen Sınavlar).
+4. Program Oluştur'u seçin.
+5. Sonucu Derslik, Öğrenci, Ders ya da Gün görünümünde inceleyin.
+6. Gerekirse programı CSV dosyası olarak dışa aktarın (Dosya > CSV Olarak Dışa Aktar).
+
+Program İnternet olmadan çalışır ve dosyalarınızı değiştirmez.
+
+# Dosyaları İçe Aktarma
+Dosya > Dosyaları İçe Aktar'ı (Ctrl+O) ya da Dosyaları İçe Aktar düğmesini seçin. Gözat ile iki dosyayı seçip İçe Aktar'a basın.
+
+Her dosya için bir sonuç satırı çıkar, örneğin "✓ 10 derslik okundu (400 koltuk)". Bir dosyada yanlış bir satır varsa pencere dosya adını, satır numarasını ve sorunu gösterir ve açık kalır. Dosyayı bir metin düzenleyicide (Not Defteri ya da Excel) düzeltip yeniden İçe Aktar'ı seçin. Dosyalardan biri yanlışsa hiçbir şey yüklenmez, önceden yüklenen veri olduğu gibi kalır.
+
+Bir dosyayı sonradan değiştirirseniz Dosya > Dosyaları Yeniden Yükle'yi (Ctrl+R) seçin. Daha önce bir program oluşturulduysa yeni veriyle yeniden oluşturulur.
+
+Derslik dosyası: her satırda bir derslik; adı, noktalı virgül ve kapasitesi (0'dan büyük bir tam sayı). İlk satır başlık olabilir.
+
+    ALL OF THE CLASSROOMS; AND THEIR CAPACITIES IN THE SYSTEM
+    M302;45
+    C104;120
+
+Ders katılım dosyası: bir satırda ders kodu, bir sonraki satırda köşeli parantez içinde öğrencilerinin listesi. Dersler boş satırlarla ayrılır.
+
+    SE302
+    ['20230602001', '20220601002', '20240201003']
+
+    MATH153
+    ['20230602001', '20210901015']
+
+İki dosya da UTF-8 düz metindir. Excel'de "CSV UTF-8" olarak kaydedilebilir.
+
+# Sınav Dönemi Ayarları
+Program > Sınav Dönemi Ayarları'nı seçin. Başlangıç tarihini ve sınav günü sayısını girin. Her günün slotları aynıdır; her slotun başlangıç ve bitiş saatini yazın (örneğin 09:00 ve 11:00). Slot sayısını + Slot Ekle ve − Slot Sil ile değiştirin. Günler başlangıç tarihinden itibaren art arda sayılır, hafta sonu da dahil.
+
+Ayarları kaydedene kadar program bir sonraki pazartesiden başlayan 5 gün ve 4 slot kullanır (09:00–11:00, 11:30–13:30, 14:00–16:00, 16:30–18:30). Bu durumda durum satırında "(varsayılan)" yazar.
+
+Ayarları Dosyadan Yükle ile bir dosyadan da okuyabilirsiniz. Her satırda bir ayar:
+
+    START_DATE;2026-11-09
+    DAYS;5
+    SLOT;09:00;11:00
+    SLOT;11:30;13:30
+    SLOT;14:00;16:00
+    SLOT;16:30;18:30
+
+START_DATE yıl-ay-gün biçimindedir. Saatler 24 saat düzenindedir. Bir slot başladıktan sonra bitmeli ve önceki slot bitmeden başlamamalıdır.
+
+Sınav dönemini değiştirirseniz yeni dönemin dışında kalan elle girilmiş sınavlar silinir; program hangilerinin silindiğini söyler.
+
+# Elle Sınav Girme
+Bazı sınavlar normal bir slota sığmaz, örneğin 09:30–12:30 arası 3 saatlik bir sınav. Bunları elle girin: Program > Elle Girilen Sınavlar > Ekle.
+
+Dersi, tarihi, başlangıç ve bitiş saatini ve bir ya da daha fazla dersliği seçin. "Koltuk: 120 / 95 ✓" dersliklerin yeterince büyük olduğunu gösterir. Bir derslik yetmiyorsa birden fazla derslik seçin.
+
+Sınav diğerleriyle aynı kurallara uymalıdır: derslik boş olmalı, koltuk yetmeli, öğrencilerine art arda sınav ya da günde 2'den fazla sınav düşmemeli. Bir kural bozulursa pencere sorunu gösterir ve sınav eklenmez.
+
+Elle girilen sınavlar sabit kalır. Program Oluştur diğer sınavları bunların çevresine yerleştirir. Görünümlerde "(elle girildi)" diye işaretlenirler. Birini değiştirmek için silip yeniden ekleyin.
+
+# Program Oluşturma
+Program Oluştur'u seçin. Program önce elle girilen sınavları, sonra diğer bütün dersleri yerleştirir. Bu en fazla 2 saniye kadar sürebilir; program birkaç farklı sıra dener ve en iyi sonucu tutar: en çok dersi yerleştireni, eşitse sınavları günlere en dengeli dağıtanı.
+
+Her program şu kurallara uyar:
+
+- hiçbir öğrencinin aynı anda iki sınavı olmaz,
+- hiçbir öğrencinin aynı gün art arda iki slotta sınavı olmaz (bir günün son slotu ile ertesi günün ilk slotu art arda sayılmaz),
+- hiçbir öğrencinin bir günde 2'den fazla sınavı olmaz,
+- bir derslikte aynı anda tek sınav yapılır ve her öğrenciye koltuk vardır.
+
+Bir dersin öğrenci sayısı boş olan en büyük derslikten fazlaysa sınavı aynı saatte birden fazla dersliğe bölünür ve görünümlerde "(bölünmüş)" yazar.
+
+Dosyaları, sınav dönemini ya da elle girilen sınavları değiştirirseniz eski program silinir; Program Oluştur'u yeniden seçin.
+
+# Çözüm Olmadığında
+Bütün dersler yerleşemezse program "Çözüm yok" der ve yerleştirilemeyen derslerin listesini gösterir. Yukarıdaki kurallar hiçbir zaman gevşetilmez.
+
+Pencere ne yapmanız gerektiğini de söyler:
+
+- Bir dersin öğrenci sayısı bütün dersliklerin toplamından fazlaysa gün eklemek işe yaramaz. Derslik dosyasına derslik ya da daha büyük derslik ekleyin.
+- Değilse program bütün dersleri yerleştiren en küçük gün sayısını bulur. "N günle yeniden oluştur"u seçerseniz sınav dönemi uzatılır ve program yeniden oluşturulur.
+- 30 gün eklemek bile yetmiyorsa her güne slot ya da derslik ekleyin.
+
+Yerleştirilemeyen dersler Ders Görünümü'nde ve Öğrenci Görünümü'nde "yerleştirilemedi" olarak görünür.
+
+# Sonuçları Görüntüleme
+Program Oluştur'dan sonra dört sekmeyi (ya da Görünüm menüsünü) kullanın. Her sınav gerçek tarih ve saatiyle gösterilir, örneğin "9 Kasım 2026 (Pazartesi), 09:00–11:00".
+
+- Derslik Görünümü: bir derslik seçip o derslikteki sınavları görün. Bölünmüş bir sınavda "Bu derslikte" sütunu öğrencilerin kaçının bu derslikte oturduğunu gösterir, örneğin "52 öğrencinin 45 tanesi".
+- Öğrenci Görünümü: bir öğrenci numarası yazıp Ara'yı seçin (ya da Enter'a basın). Tablonun altındaki satır öğrencinin art arda sınavı olmadığını ve günde en fazla 2 sınavı olduğunu gösterir.
+- Ders Görünümü: her dersin ya da listeden seçilen bir dersin tarihi, saati ve derslik(ler)i.
+- Gün Görünümü: bir gün seçip o günün sınavlarını slot slot görün.
+
+# CSV Olarak Dışa Aktarma
+Dosya > CSV Olarak Dışa Aktar'ı (Ctrl+E) ya da CSV Dışa Aktar düğmesini seçin ve dosyanın kaydedileceği yeri seçin. Dosya Excel'de açılır. Her satırda bir sınav:
+
+    Course;Students;Date;Day;Start;End;Classrooms;Manual
+    SE302;52;2026-11-09;Monday;09:00;11:00;M302+M303;no
+    CE215;95;2026-11-10;Tuesday;09:30;12:30;C104;yes
+
+Yerleştirilemeyen dersler dosyada yer almaz. Sütun adları ve gün adları her zaman İngilizcedir.
+
+# Dil
+Dil > English ya da Dil > Türkçe'yi seçin. Programdaki bütün yazılar hemen değişir; yüklenen veri ve program olduğu gibi kalır. Program seçiminizi hatırlar ve bir sonraki açılışta aynı dilde başlar. Girdi dosyalarındaki satırlarla ilgili hata mesajları her zaman İngilizcedir.
+
+# Hata Mesajları
+Bir dosyada yanlış bir satır varsa mesaj dosya adını, satır numarasını ve sorunu gösterir. Satır numaraları metin düzenleyicideki numaralarla aynıdır (boş satırlar da sayılır). Sık görülen mesajlar:
+
+    classrooms.csv, line 3: capacity must be a whole number but found "12O"
+
+Kapasitede bir harf var (burada sıfır yerine O harfi). Bir tam sayı yazın.
+
+    classrooms.csv, line 2: expected "name;capacity" but found "M302,45"
+
+Ad ile kapasitenin arasına virgül değil noktalı virgül koyun.
+
+    classrooms.csv, line 4: classroom "M302" is listed more than once
+
+Her derslik dosyada yalnızca bir kez bulunabilir.
+
+    courses.csv, line 14: student list must end with ]
+
+Öğrenci listesi tek satırda olmalı ve "]" ile bitmelidir.
+
+    courses.csv, line 1: course "SE302" has no student list
+
+Ders kodundan sonraki satır o dersin öğrenci listesi olmalıdır.
+
+    courses.csv, line 2: student "20230602001" is listed more than once
+
+Bir öğrenci bir dersin listesinde yalnızca bir kez bulunabilir.
+
+    courses.csv, line 1: the file is empty; no courses found in the file
+
+Dosyanın içi boş. Doğru dosyayı seçtiğinizden emin olun.
+
+    period.txt, line 3: time must be written as hours:minutes (09:00) but found "09.00"
+
+Sınav dönemi dosyasında saatleri iki nokta üst üste ile yazın.
+
+"file not found", dosyanın seçildikten sonra taşındığı ya da adının değiştiği anlamına gelir; dosyayı yeniden seçin.
+
+# Sık Sorulan Sorular
+Dosyaları Excel'de açabilir miyim?
+Evet. Türkçe harfler bozulmasın diye "CSV UTF-8" olarak kaydedin.
+
+Bir dersin neden iki dersliği var?
+Öğrenci sayısı boş olan bütün dersliklerden fazla; bu yüzden sınavı aynı saatte birden fazla dersliğe bölündü.
+
+Program neden "Çözüm yok" dedi?
+Öğrenci kurallarını bozmadan bütün sınavlara yetecek kadar slot ya da koltuk yok. Penceredeki öneriyi uygulayın, örneğin gün ekleyin.
+
+Bir öğrencinin bir günün son slotunda ve ertesi günün ilk slotunda sınavı olabilir mi?
+Evet. Bu iki slot art arda sayılmaz.
+
+Program girdi dosyalarımı değiştirir mi?
+Hayır. Yalnızca okur. CSV Olarak Dışa Aktar yeni bir dosya yazar.
+
+Dil seçimim nereye kaydediliyor?
+Windows kullanıcı ayarlarınıza. Program en son seçtiğiniz dilde açılır.
+
+Program İnternet gerektirir mi?
+Hayır. Her şey bilgisayarınızda çalışır.

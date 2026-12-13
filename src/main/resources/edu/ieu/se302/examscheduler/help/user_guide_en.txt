@@ -1,0 +1,167 @@
+# Getting Started
+This program makes the exam schedule of an exam period for Student Affairs. It places every exam in a time slot and a classroom, so that no student has two exams in back-to-back slots and no student has more than 2 exams in a day.
+
+To create an exam schedule:
+
+1. Import the classroom file and the course attendance file (File > Import Files).
+2. Set the start date, the number of exam days and the slot times (Schedule > Exam Period Settings).
+3. (Optional) Add exams that do not fit a normal slot, for example a 3-hour exam (Schedule > Manual Exams).
+4. Select Create Schedule.
+5. Look at the result in the Classroom, Student, Course or Day View.
+6. Export the schedule to a CSV file if needed (File > Export CSV).
+
+The program works without the Internet and does not change your files.
+
+# Importing Files
+Select File > Import Files (Ctrl+O) or the Import Files button. Choose the two files with Browse and select Import Files.
+
+Each file gets a result line, for example "✓ 10 classrooms read (400 seats)". If a line in a file is wrong, the window shows the file name, the line number and the problem, and stays open. Fix the file in a text editor (Notepad or Excel) and select Import Files again. If one file is wrong, nothing is loaded and the data imported before is kept.
+
+If you change a file later, select File > Reload Files (Ctrl+R). If a schedule was already created, it is created again with the new data.
+
+Classroom file: one classroom per line, the name, a semicolon and the capacity (a whole number greater than 0). The first line may be a title.
+
+    ALL OF THE CLASSROOMS; AND THEIR CAPACITIES IN THE SYSTEM
+    M302;45
+    C104;120
+
+Course attendance file: a course code on one line and the list of its students on the next line, in square brackets. Courses are separated by empty lines.
+
+    SE302
+    ['20230602001', '20220601002', '20240201003']
+
+    MATH153
+    ['20230602001', '20210901015']
+
+Both files are plain text in UTF-8. Excel can save them with "CSV UTF-8".
+
+# Exam Period Settings
+Select Schedule > Exam Period Settings. Enter the start date and the number of exam days. Each day has the same slots; enter the start and end time of each slot (for example 09:00 and 11:00). Use + Add Slot and − Remove Slot to change the number of slots. Days are counted one after another from the start date, weekends included.
+
+Until you save settings, the program uses 5 days with 4 slots (09:00–11:00, 11:30–13:30, 14:00–16:00, 16:30–18:30) from the next Monday. The status line shows "(default)" in this case.
+
+You can also load the settings from a file with Load from File. One setting per line:
+
+    START_DATE;2026-11-09
+    DAYS;5
+    SLOT;09:00;11:00
+    SLOT;11:30;13:30
+    SLOT;14:00;16:00
+    SLOT;16:30;18:30
+
+START_DATE is year-month-day. Times use the 24-hour clock. A slot must end after it starts and must not start before the previous slot ends.
+
+If you change the exam period, exams entered by hand that are not in the new period are removed; the program tells you which ones.
+
+# Manual Exam Entry
+Some exams do not fit a normal slot, for example a 3-hour exam from 09:30 to 12:30. Enter them by hand: Schedule > Manual Exams > Add.
+
+Choose the course, the date, the start and end time and one or more classrooms. "Seats: 120 / 95 ✓" shows that the classrooms are big enough. Select more than one classroom if one is not big enough.
+
+The exam must keep the same rules as the others: the classroom must be free, there must be enough seats, and its students must not get back-to-back exams or more than 2 exams a day. If a rule is broken, the window shows the problem and the exam is not added.
+
+Exams entered by hand stay fixed. Create Schedule places the other exams around them. They are marked "(manual)" in the views. To change one, remove it and add it again.
+
+# Create Schedule
+Select Create Schedule. The program places the exams entered by hand first, and then all other courses. It may take up to about 2 seconds, because the program tries several orders and keeps the best result: the one with the most courses placed, and then the one that spreads the exams most evenly over the days.
+
+Every schedule keeps these rules:
+
+- no student has two exams at the same time,
+- no student has exams in two back-to-back slots on the same day (the last slot of a day and the first slot of the next day are not back-to-back),
+- no student has more than 2 exams in a day,
+- a classroom has only one exam at a time and every student has a seat.
+
+If a course has more students than the biggest free classroom, its exam is split over more than one classroom at the same time, and the views show "(split)".
+
+If you change the files, the exam period or the manual exams, the old schedule is removed; select Create Schedule again.
+
+# When There Is No Solution
+If not every course can be placed, the program shows "No solution" with the list of courses that were not placed. The rules above are never relaxed.
+
+The window also tells you what to do:
+
+- If a course has more students than all classrooms together, more days do not help. Add classrooms or bigger classrooms to the classroom file.
+- Otherwise the program finds the smallest number of days that places every course. Select "Use N days and create again" to make the exam period longer and create the schedule again.
+- If even 30 more days are not enough, add slots to each day or add classrooms.
+
+Courses that were not placed are shown as "not placed" in the Course View and in the Student View.
+
+# Viewing Results
+After Create Schedule, use the four tabs (or the View menu). Every exam is shown with its real date and time, for example "9 November 2026 (Monday), 09:00–11:00".
+
+- Classroom View: choose a classroom to see its exams. For a split exam, "Students here" shows how many of its students sit in this classroom, for example "45 of 52".
+- Student View: type a student ID and select Search (or press Enter). The line under the table shows that the student has no back-to-back exams and at most 2 exams a day.
+- Course View: the date, time and classroom(s) of every course, or of one course chosen from the list.
+- Day View: choose a day to see its exams slot by slot.
+
+# Export CSV
+Select File > Export CSV (Ctrl+E) or the Export CSV button and choose where to save the file. The file opens in Excel. One exam per line:
+
+    Course;Students;Date;Day;Start;End;Classrooms;Manual
+    SE302;52;2026-11-09;Monday;09:00;11:00;M302+M303;no
+    CE215;95;2026-11-10;Tuesday;09:30;12:30;C104;yes
+
+Courses that were not placed are not in the file. The column names and day names are always in English.
+
+# Language
+Select Language > English or Language > Türkçe. All texts of the program change at once; the imported data and the schedule stay. The program remembers your choice and opens in the same language next time. Error messages about lines in the input files are always in English.
+
+# Error Messages
+When a file has a wrong line, the message shows the file name, the line number and the problem. Line numbers are the same as in a text editor (empty lines are counted). Common messages:
+
+    classrooms.csv, line 3: capacity must be a whole number but found "12O"
+
+The capacity has a letter in it (here the letter O instead of zero). Write a whole number.
+
+    classrooms.csv, line 2: expected "name;capacity" but found "M302,45"
+
+Use a semicolon between the name and the capacity, not a comma.
+
+    classrooms.csv, line 4: classroom "M302" is listed more than once
+
+Each classroom can be in the file only once.
+
+    courses.csv, line 14: student list must end with ]
+
+The list of students must be on one line and end with "]".
+
+    courses.csv, line 1: course "SE302" has no student list
+
+The line after a course code must be its student list.
+
+    courses.csv, line 2: student "20230602001" is listed more than once
+
+A student can be in the list of a course only once.
+
+    courses.csv, line 1: the file is empty; no courses found in the file
+
+The file has nothing in it. Check that you chose the right file.
+
+    period.txt, line 3: time must be written as hours:minutes (09:00) but found "09.00"
+
+In the exam period file, write times with a colon.
+
+"file not found" means the file was moved or renamed after you chose it; choose it again.
+
+# Frequently Asked Questions
+Can I open the files in Excel?
+Yes. Save them as "CSV UTF-8" so that Turkish letters stay correct.
+
+Why does a course have two classrooms?
+It has more students than any free classroom, so its exam is split over several classrooms at the same time.
+
+Why did the program say "No solution"?
+There are not enough slots or seats for all exams without breaking the student rules. Use the advice in the window, for example more days.
+
+Can a student have an exam in the last slot of a day and the first slot of the next day?
+Yes. These two slots are not back-to-back.
+
+Will the program change my input files?
+No. It only reads them. Export CSV writes a new file.
+
+Where is my language choice saved?
+In your Windows user settings. The program opens in the last language you chose.
+
+Does the program need the Internet?
+No. Everything runs on your computer.

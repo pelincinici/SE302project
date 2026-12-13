@@ -18,7 +18,8 @@ SE302 Software Engineering — Section 2, Team 1 term project repository.
 ```
 .
 ├── docs/
-│   └── ui/                  # Screen sketches
+│   ├── ui/                  # Screen sketches
+│   └── testing/             # Test scenarios and their results
 ├── src/
 │   ├── main/java/edu/ieu/se302/examscheduler/
 │   │   ├── App.java         # Starts the program
@@ -27,6 +28,9 @@ SE302 Software Engineering — Section 2, Team 1 term project repository.
 │   │   ├── scheduler/       # The scheduling algorithm
 │   │   ├── io/              # Reading and writing files
 │   │   └── model/           # Data classes
+│   ├── main/resources/.../
+│   │   ├── i18n/            # English and Turkish texts of the screens
+│   │   └── help/            # User guide (English and Turkish)
 │   └── test/
 │       ├── java/...         # JUnit 5 tests (same packages as main)
 │       └── resources/       # Test CSV files
@@ -52,14 +56,35 @@ ui  ──►  service  ──►  scheduler ──┐
   runs `scheduler` and gives the result to `ui`.
 - **scheduler** – the algorithm. Keeps manual exams fixed, places the other exams into
   slots and classrooms without breaking the student rules, and reports "no solution"
-  when some exams cannot be placed. It has a limit on tries or time.
-- **io** – reads the classroom file and the course–student file. A wrong line gives an
-  error with the file name and line number.
+  when some exams cannot be placed. `ScheduleImprover` runs the greedy algorithm with
+  several course orders for at most 2 seconds and keeps the best result.
+  `ScheduleValidator` checks a finished schedule against every rule again.
+- **io** – reads the classroom file, the course–student file and the exam period file,
+  and writes the schedule as a CSV file. A wrong line gives an error with the file name
+  and line number.
 - **model** – data classes (`Classroom`, `Course`, `Student`, `ExamPeriod`, `TimeSlot`,
   `ExamAssignment`, `Schedule`). They do not use any other package.
 
 Because `scheduler` and `io` do not know about the screens, they can be tested
 without opening a window.
+
+## Features
+
+- Import the classroom file and the course–student file; wrong lines are shown with the
+  file name and line number. Files can be changed and loaded again (File > Reload Files).
+- Exam period: start date, number of days and slot times, typed in or loaded from a file.
+- Exams that do not fit a slot (for example a 3-hour exam) can be entered by hand; they
+  stay fixed and must keep the same rules.
+- Create Schedule: no student has back-to-back exams or more than 2 exams a day, every
+  classroom has one exam at a time and every student has a seat. A crowded course is
+  split over several classrooms.
+- If not every course fits, the program lists them and suggests how many days are enough.
+- Four views with real dates and times: classroom, student (search by ID), course and day.
+- Export the schedule as a CSV file that opens in Excel.
+- English and Turkish interface; the choice is remembered.
+- Help > User Guide (F1) inside the program.
+
+Test scenarios and their results: [docs/testing/test_scenarios.md](docs/testing/test_scenarios.md).
 
 ## Getting Started
 
@@ -69,10 +94,11 @@ Requirements: **JDK 21 or newer**. You do not need to install Maven: the project
 git clone https://github.com/pelincinici/SE302project.git
 cd SE302project
 .\mvnw.cmd javafx:run      (Windows)
-./mvnw javafx:run          (macOS / Linux)
+sh mvnw javafx:run         (macOS / Linux)
 ```
 
 Run the tests with `.\mvnw.cmd test`. On Windows write `.\` at the start, otherwise some computers say "is not recognized".
+On macOS and Linux, if `./mvnw` says "permission denied", write `sh` at the start: `sh mvnw javafx:run`, `sh mvnw test`.
 The first run takes a few minutes because Maven and JavaFX are downloaded. The window may open behind other windows.
 
 **IntelliJ IDEA:** File → Open → choose `pom.xml` → "Open as Project". Run with the Maven tool window: Plugins → javafx → `javafx:run`.
