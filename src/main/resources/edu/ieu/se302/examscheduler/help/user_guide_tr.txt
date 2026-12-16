@@ -91,7 +91,7 @@ Yerleştirilemeyen dersler Ders Görünümü'nde ve Öğrenci Görünümü'nde "
 Program Oluştur'dan sonra dört sekmeyi (ya da Görünüm menüsünü) kullanın. Her sınav gerçek tarih ve saatiyle gösterilir, örneğin "9 Kasım 2026 (Pazartesi), 09:00–11:00".
 
 - Derslik Görünümü: bir derslik seçip o derslikteki sınavları görün. Bölünmüş bir sınavda "Bu derslikte" sütunu öğrencilerin kaçının bu derslikte oturduğunu gösterir, örneğin "52 öğrencinin 45 tanesi".
-- Öğrenci Görünümü: bir öğrenci numarası yazıp Ara'yı seçin (ya da Enter'a basın). Tablonun altındaki satır öğrencinin art arda sınavı olmadığını ve günde en fazla 2 sınavı olduğunu gösterir.
+- Öğrenci Görünümü: bütün öğrenciler solda, en küçük numaradan en büyüğe sıralı. Bir öğrenciyi seçince sınavları görünür. Bir öğrenciyi hızlıca bulmak için kutuya numarasının herhangi bir kısmını yazın; listede yalnızca bunu içeren numaralar kalır. Enter ya da Ara tam olarak bu numaraya sahip öğrenciyi (yoksa listedeki ilk öğrenciyi) seçer. Tablonun altındaki satır öğrencinin art arda sınavı olmadığını ve günde en fazla 2 sınavı olduğunu gösterir.
 - Ders Görünümü: her dersin ya da listeden seçilen bir dersin tarihi, saati ve derslik(ler)i.
 - Gün Görünümü: bir gün seçip o günün sınavlarını slot slot görün.
 

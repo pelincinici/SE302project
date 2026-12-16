@@ -79,7 +79,9 @@ without opening a window.
   classroom has one exam at a time and every student has a seat. A crowded course is
   split over several classrooms.
 - If not every course fits, the program lists them and suggests how many days are enough.
-- Four views with real dates and times: classroom, student (search by ID), course and day.
+- Four views with real dates and times: classroom, student, course and day.
+- Student View lists all students from the smallest ID to the largest; typing any part of
+  an ID filters the list.
 - Export the schedule as a CSV file that opens in Excel.
 - English and Turkish interface; the choice is remembered.
 - Help > User Guide (F1) inside the program.
