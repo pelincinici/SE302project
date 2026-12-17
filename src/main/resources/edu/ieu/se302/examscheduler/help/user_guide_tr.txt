@@ -84,6 +84,8 @@ Pencere ne yapmanız gerektiğini de söyler:
 - Bir dersin öğrenci sayısı bütün dersliklerin toplamından fazlaysa gün eklemek işe yaramaz. Derslik dosyasına derslik ya da daha büyük derslik ekleyin.
 - Değilse program bütün dersleri yerleştiren en küçük gün sayısını bulur. "N günle yeniden oluştur"u seçerseniz sınav dönemi uzatılır ve program yeniden oluşturulur.
 - 30 gün eklemek bile yetmiyorsa her güne slot ya da derslik ekleyin.
+- Program aynı gün sayısını günde daha fazla slotla da dener (en fazla 6 slot fazla, gece yarısını geçmeden). Bu işe yararsa en küçük slot sayısını ve saatlerini verir, örneğin "her güne 2 slot eklensin (19:00-21:00, 21:30-23:30)". Yeni bir slot günün son slotu kadar sürer ve aynı aradan sonra başlar. Bunları kullanmak için "Günde N slotla yeniden oluştur"u seçin.
+- Her iki dersin ortak öğrencisi varsa slot eklemek işe yaramaz, çünkü bir öğrencinin günde en fazla 2 sınavı olabilir. Pencere bu durumda "Burada her güne slot eklemek işe yaramıyor" der; gün ekleyin.
 
 Yerleştirilemeyen dersler Ders Görünümü'nde ve Öğrenci Görünümü'nde "yerleştirilemedi" olarak görünür.
 

@@ -42,8 +42,10 @@ import javafx.stage.Stage;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -341,12 +343,26 @@ public class MainWindow {
             // FR-15: the system can make the exam period longer and try again
             ButtonType useDays = new ButtonType(I18n.t("advice.useDays", advice.suggestedDays()),
                     ButtonBar.ButtonData.YES);
+            ButtonType useSlots = new ButtonType(I18n.t("advice.useSlots", advice.suggestedSlots()),
+                    ButtonBar.ButtonData.OTHER);
+            List<ButtonType> buttons = new ArrayList<>();
             if (advice.hasSuggestedDays()) {
-                alert.getButtonTypes().setAll(useDays, ButtonType.CLOSE);
+                buttons.add(useDays);
             }
-            if (alert.showAndWait().filter(useDays::equals).isPresent()) {
-                ExamPeriod now = service.getPeriod();
+            if (advice.hasSuggestedSlots()) {
+                buttons.add(useSlots);
+            }
+            if (!buttons.isEmpty()) {
+                buttons.add(ButtonType.CLOSE);
+                alert.getButtonTypes().setAll(buttons);
+            }
+            Optional<ButtonType> chosen = alert.showAndWait();
+            ExamPeriod now = service.getPeriod();
+            if (chosen.filter(useDays::equals).isPresent()) {
                 service.setPeriod(new ExamPeriod(now.getStartDate(), advice.suggestedDays(), now.getSlotHours()));
+                createSchedule();
+            } else if (chosen.filter(useSlots::equals).isPresent()) {
+                service.setPeriod(new ExamPeriod(now.getStartDate(), now.getNumberOfDays(), advice.suggestedSlotHours()));
                 createSchedule();
             }
         });
@@ -370,6 +386,17 @@ public class MainWindow {
                         advice.suggestedDays(), extra));
             } else {
                 text.append(I18n.t("advice.noSuggest", NoSolutionAdvisor.MAX_EXTRA_DAYS));
+            }
+            text.append("\n");
+            if (advice.hasSuggestedSlots()) {
+                ExamPeriod now = service.getPeriod();
+                int extra = advice.suggestedSlots() - now.getSlotsPerDay();
+                text.append(I18n.t(advice.tooBig().isEmpty() ? "advice.suggestSlots" : "advice.suggestSlotsOthers",
+                        I18n.count("count.days", now.getNumberOfDays()), I18n.count("count.slots", extra),
+                        NoSolutionAdvisor.newSlotsText(now.getSlotHours(), advice.suggestedSlotHours()),
+                        advice.suggestedSlots()));
+            } else {
+                text.append(I18n.t("advice.noSlots"));
             }
         }
         text.append("\n\n").append(I18n.t("advice.rules"));

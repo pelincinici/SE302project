@@ -78,7 +78,8 @@ without opening a window.
 - Create Schedule: no student has back-to-back exams or more than 2 exams a day, every
   classroom has one exam at a time and every student has a seat. A crowded course is
   split over several classrooms.
-- If not every course fits, the program lists them and suggests how many days are enough.
+- If not every course fits, the program lists them and suggests how many days are enough,
+  or how many slots a day are enough with the same days.
 - Four views with real dates and times: classroom, student, course and day.
 - Student View lists all students from the smallest ID to the largest; typing any part of
   an ID filters the list.

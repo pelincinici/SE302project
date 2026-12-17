@@ -84,6 +84,8 @@ The window also tells you what to do:
 - If a course has more students than all classrooms together, more days do not help. Add classrooms or bigger classrooms to the classroom file.
 - Otherwise the program finds the smallest number of days that places every course. Select "Use N days and create again" to make the exam period longer and create the schedule again.
 - If even 30 more days are not enough, add slots to each day or add classrooms.
+- The program also tries the same number of days with more slots a day (at most 6 more, never past midnight). If this works, it gives the smallest number of slots and their times, for example "add 2 slots to each day (19:00-21:00, 21:30-23:30)". A new slot is as long as the last slot of the day and comes after the same break. Select "Use N slots a day and create again" to use them.
+- When every two courses share a student, more slots do not help, because a student can have at most 2 exams a day. The window then says "Adding slots to each day does not help here"; add days instead.
 
 Courses that were not placed are shown as "not placed" in the Course View and in the Student View.
 
