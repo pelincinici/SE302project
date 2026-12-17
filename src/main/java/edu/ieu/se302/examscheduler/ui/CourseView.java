@@ -1,5 +1,6 @@
 package edu.ieu.se302.examscheduler.ui;
 
+import edu.ieu.se302.examscheduler.model.Classroom;
 import edu.ieu.se302.examscheduler.model.Course;
 import edu.ieu.se302.examscheduler.model.ExamAssignment;
 import edu.ieu.se302.examscheduler.scheduler.ScheduleResult;
@@ -9,8 +10,10 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
@@ -31,6 +34,8 @@ public class CourseView implements ScheduleView {
     private final ComboBox<String> courseBox = new ComboBox<>();
     private final TableView<Row> table = ViewSupport.table();
     private final Label footer = ViewSupport.footer();
+    private final Label studentsTitle = ViewSupport.footer();
+    private final ListView<String> studentList = new ListView<>();
     private final VBox root;
     private ScheduleResult result;
     private int courseCount;
@@ -48,9 +53,49 @@ public class CourseView implements ScheduleView {
         table.getColumns().add(ViewSupport.column(I18n.t("column.classrooms"),
                 r -> r.exam() == null ? "" : ViewSupport.roomsWithMarks(r.exam())));
 
+        table.getSelectionModel().selectedItemProperty().addListener((obs, old, row) -> showStudents(row));
+        studentsTitle.setWrapText(true);
+        studentList.setPlaceholder(new Label(""));
+
         HBox chooser = new HBox(10, new Label(I18n.t("course.select")), courseBox);
         chooser.setAlignment(Pos.CENTER_LEFT);
-        root = ViewSupport.page(ViewSupport.heading(I18n.t("course.title")), chooser, table, footer);
+        VBox studentBox = new VBox(6, studentsTitle, studentList);
+        studentBox.setPrefWidth(240);
+        studentBox.setMinWidth(240);
+        VBox.setVgrow(studentList, Priority.ALWAYS);
+        HBox.setHgrow(table, Priority.ALWAYS);
+        HBox body = new HBox(12, table, studentBox);
+        VBox.setVgrow(body, Priority.ALWAYS);
+        root = ViewSupport.page(ViewSupport.heading(I18n.t("course.title")), chooser, body, footer);
+    }
+
+    /** The students of the selected course, from small to large ID. */
+    private void showStudents(Row row) {
+        if (row == null) {
+            studentsTitle.setText(table.getItems().isEmpty() ? "" : I18n.t("course.selectCourse"));
+            studentList.getItems().clear();
+            return;
+        }
+        studentsTitle.setText(I18n.t("course.studentsTitle", row.course().getCode(), row.course().getStudentCount()));
+        studentList.getItems().setAll(studentLines(row));
+    }
+
+    /**
+     * One line per student of the course, from small to large ID. If the exam is split, each line
+     * also shows the classroom of the student, for example "Std_ID_046  ·  M303".
+     */
+    static List<String> studentLines(Row row) {
+        ExamAssignment exam = row.exam();
+        if (exam == null || !exam.isSplit()) {
+            return ViewSupport.sortedIds(row.course().getStudentIds());
+        }
+        List<String> lines = new ArrayList<>();
+        for (Classroom room : exam.getClassrooms()) {
+            for (String id : ViewSupport.studentIdsIn(exam, room.getName())) {
+                lines.add(id + "  ·  " + room.getName());
+            }
+        }
+        return lines;
     }
 
     @Override
@@ -75,6 +120,7 @@ public class CourseView implements ScheduleView {
         if (result == null || courseBox.getValue() == null) {
             table.getItems().clear();
             footer.setText("");
+            showStudents(null);
             return;
         }
         String code = courseBox.getSelectionModel().getSelectedIndex() <= 0 ? null : courseBox.getValue();
@@ -86,6 +132,10 @@ public class CourseView implements ScheduleView {
             text += " · " + I18n.t("course.footerNotPlaced", notPlaced);
         }
         footer.setText(text);
+        if (rows.size() == 1) {
+            table.getSelectionModel().selectFirst();
+        }
+        showStudents(table.getSelectionModel().getSelectedItem());
     }
 
     /**

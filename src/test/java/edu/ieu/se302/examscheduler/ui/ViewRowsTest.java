@@ -60,6 +60,32 @@ class ViewRowsTest {
     }
 
     @Test
+    void classroomViewListsAllStudentsOfAnExamThatIsNotSplit() {
+        ExamAssignment exam = result().getSchedule().findByCourse("CE323").orElseThrow();
+
+        assertEquals(exam.getCourse().getStudentIds(), ViewSupport.studentIdsIn(exam, "M302"));
+    }
+
+    @Test
+    void courseViewShowsTheClassroomOfEachStudentOfASplitExam() {
+        Course mixed = new Course("MIX", List.of("S5", "S1", "S4", "S2", "S3"));
+        ExamAssignment exam = new ExamAssignment(mixed, period.getTimeSlot(0, 0),
+                List.of(new Classroom("A", 3), new Classroom("B", 3)), false);
+
+        assertEquals(List.of("S1  ·  A", "S2  ·  A", "S3  ·  A", "S4  ·  B", "S5  ·  B"),
+                CourseView.studentLines(new CourseView.Row(mixed, exam)));
+    }
+
+    @Test
+    void courseViewListsTheStudentsInOrderWithoutRoomsIfNotSplitOrNotPlaced() {
+        Course mixed = new Course("MIX", List.of("S10", "S9", "S1"));
+        ExamAssignment exam = new ExamAssignment(mixed, period.getTimeSlot(0, 0), List.of(c104), false);
+
+        assertEquals(List.of("S1", "S9", "S10"), CourseView.studentLines(new CourseView.Row(mixed, exam)));
+        assertEquals(List.of("S1", "S9", "S10"), CourseView.studentLines(new CourseView.Row(mixed, null)));
+    }
+
+    @Test
     void roomWithoutExamsHasNoRows() {
         assertEquals(List.of(), ClassroomView.rows(result().getSchedule(), "E101"));
     }

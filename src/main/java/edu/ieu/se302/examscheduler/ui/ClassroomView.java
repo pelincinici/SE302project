@@ -9,8 +9,10 @@ import edu.ieu.se302.examscheduler.service.ScheduleService;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -32,6 +34,8 @@ public class ClassroomView implements ScheduleView {
     private final ComboBox<Classroom> roomBox = new ComboBox<>();
     private final TableView<Row> table = ViewSupport.table();
     private final Label footer = ViewSupport.footer();
+    private final Label studentsTitle = ViewSupport.footer();
+    private final ListView<String> studentList = new ListView<>();
     private final VBox root;
     private ScheduleResult result;
 
@@ -55,9 +59,33 @@ public class ClassroomView implements ScheduleView {
         table.getColumns().add(ViewSupport.column(I18n.t("column.course"), ClassroomView::courseText));
         table.getColumns().add(ViewSupport.column(I18n.t("column.studentsHere"), ClassroomView::studentsText));
 
+        table.getSelectionModel().selectedItemProperty().addListener((obs, old, row) -> showStudents(row));
+        studentsTitle.setWrapText(true);
+        studentList.setPlaceholder(new Label(""));
+
         HBox chooser = new HBox(10, new Label(I18n.t("classroom.select")), roomBox);
         chooser.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        root = ViewSupport.page(ViewSupport.heading(I18n.t("classroom.title")), chooser, table, footer);
+        VBox studentBox = new VBox(6, studentsTitle, studentList);
+        studentBox.setPrefWidth(220);
+        studentBox.setMinWidth(220);
+        VBox.setVgrow(studentList, Priority.ALWAYS);
+        HBox.setHgrow(table, Priority.ALWAYS);
+        HBox body = new HBox(12, table, studentBox);
+        VBox.setVgrow(body, Priority.ALWAYS);
+        root = ViewSupport.page(ViewSupport.heading(I18n.t("classroom.title")), chooser, body, footer);
+    }
+
+    /** The students of the selected exam who sit in the chosen classroom. */
+    private void showStudents(Row row) {
+        Classroom room = roomBox.getValue();
+        if (row == null || room == null) {
+            studentsTitle.setText(table.getItems().isEmpty() ? "" : I18n.t("classroom.selectExam"));
+            studentList.getItems().clear();
+            return;
+        }
+        List<String> ids = ViewSupport.studentIdsIn(row.exam(), room.getName());
+        studentsTitle.setText(I18n.t("classroom.studentsTitle", row.exam().getCourse().getCode(), room.getName(), ids.size()));
+        studentList.getItems().setAll(ids);
     }
 
     @Override
@@ -85,11 +113,13 @@ public class ClassroomView implements ScheduleView {
         if (result == null || room == null) {
             table.getItems().clear();
             footer.setText("");
+            showStudents(null);
             return;
         }
         List<Row> rows = rows(result.getSchedule(), room.getName());
         table.getItems().setAll(rows);
         footer.setText(I18n.t("classroom.footer", I18n.count("count.exams", rows.size()), room.getName()));
+        showStudents(table.getSelectionModel().getSelectedItem());
     }
 
     /** The exams of one classroom, sorted by date and time. */

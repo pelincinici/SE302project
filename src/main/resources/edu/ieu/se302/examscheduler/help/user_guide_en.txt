@@ -90,9 +90,11 @@ Courses that were not placed are shown as "not placed" in the Course View and in
 # Viewing Results
 After Create Schedule, use the four tabs (or the View menu). Every exam is shown with its real date and time, for example "9 November 2026 (Monday), 09:00–11:00".
 
-- Classroom View: choose a classroom to see its exams. For a split exam, "Students here" shows how many of its students sit in this classroom, for example "45 of 52".
+- Classroom View: choose a classroom to see its exams. For a split exam, "Students here" shows how many of its students sit in this classroom, for example "45 of 52". Select an exam to see, on the right, the students who sit in this classroom for it.
 - Student View: all students are listed on the left, from the smallest ID to the largest. Select a student to see his or her exams. To find a student quickly, type any part of the ID in the box; the list shows only the IDs that contain it. Enter or Search selects the student with exactly this ID (or the first one in the list). The line under the table shows that the student has no back-to-back exams and at most 2 exams a day.
-- Course View: the date, time and classroom(s) of every course, or of one course chosen from the list.
+- Course View: the date, time and classroom(s) of every course, or of one course chosen from the list. Select a course to see its students on the right. For a split exam, each student is shown with his or her classroom, for example "Std_ID_046 · M303".
+
+All student lists are sorted from the smallest ID to the largest. The students of a split exam are given to the classrooms in this order: the smallest IDs sit in the first classroom.
 - Day View: choose a day to see its exams slot by slot.
 
 # Export CSV

@@ -82,6 +82,8 @@ without opening a window.
 - Four views with real dates and times: classroom, student, course and day.
 - Student View lists all students from the smallest ID to the largest; typing any part of
   an ID filters the list.
+- In the Classroom View and the Course View, selecting an exam shows its students; for a
+  split exam each student is shown with his or her classroom.
 - Export the schedule as a CSV file that opens in Excel.
 - English and Turkish interface; the choice is remembered.
 - Help > User Guide (F1) inside the program.
