@@ -87,6 +87,8 @@ without opening a window.
   split exam each student is shown with his or her classroom.
 - Export the schedule as a CSV file that opens in Excel.
 - English and Turkish interface; the choice is remembered.
+- If the CSV file cannot be written (for example it is open in Excel), the program says so
+  clearly and asks the user to close it or choose another name.
 - Help > User Guide (F1) inside the program.
 
 Test scenarios and their results: [docs/testing/test_scenarios.md](docs/testing/test_scenarios.md).

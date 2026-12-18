@@ -427,7 +427,8 @@ public class MainWindow {
         try {
             new ScheduleCsvExporter().write(result.getSchedule(), file.toPath());
         } catch (IOException e) {
-            alert(Alert.AlertType.ERROR, I18n.t("export.errorTitle"), file.getName() + ": " + e.getMessage());
+            // for example the file is open in Excel: say what to do, not the technical text of Windows
+            alert(Alert.AlertType.ERROR, I18n.t("export.errorTitle"), ExportErrorText.of(e, file.getName()));
             return;
         }
         String text = I18n.t("export.doneText", result.getSchedule().size(), file.getAbsolutePath());

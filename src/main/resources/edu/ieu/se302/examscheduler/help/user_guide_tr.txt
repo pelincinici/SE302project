@@ -108,6 +108,8 @@ Dosya > CSV Olarak Dışa Aktar'ı (Ctrl+E) ya da CSV Dışa Aktar düğmesini s
 
 Yerleştirilemeyen dersler dosyada yer almaz. Sütun adları ve gün adları her zaman İngilizcedir.
 
+Dosya Excel'de açıksa Windows programın dosyaya yazmasına izin vermez. Program bu durumda "dosyaya yazılamadı, çünkü dosya başka bir programda açık" der; dosyayı Excel'de kapatıp CSV Olarak Dışa Aktar'ı yeniden seçin ya da başka bir adla kaydedin.
+
 # Dil
 Dil > English ya da Dil > Türkçe'yi seçin. Programdaki bütün yazılar hemen değişir; yüklenen veri ve program olduğu gibi kalır. Program seçiminizi hatırlar ve bir sonraki açılışta aynı dilde başlar. Girdi dosyalarındaki satırlarla ilgili hata mesajları her zaman İngilizcedir.
 
