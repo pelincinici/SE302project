@@ -58,29 +58,32 @@ public class ExamPeriodReader {
                 case "START_DATE" -> {
                     expectValues(parts, 1, "START_DATE;2026-11-09", line, fileName, lineNumber);
                     if (startDate != null) {
-                        throw new FileFormatException(fileName, lineNumber, "START_DATE is given more than once");
+                        throw new FileFormatException(fileName, lineNumber, "period.startTwice",
+                                "START_DATE is given more than once");
                     }
                     try {
                         startDate = LocalDate.parse(parts[1]);
                     } catch (DateTimeParseException e) {
-                        throw new FileFormatException(fileName, lineNumber,
-                                "start date must be written as year-month-day (2026-11-09) but found \"" + parts[1] + "\"");
+                        throw new FileFormatException(fileName, lineNumber, "period.badDate",
+                                "start date must be written as year-month-day (2026-11-09) but found \"" + parts[1] + "\"",
+                                parts[1]);
                     }
                 }
                 case "DAYS" -> {
                     expectValues(parts, 1, "DAYS;5", line, fileName, lineNumber);
                     if (days != null) {
-                        throw new FileFormatException(fileName, lineNumber, "DAYS is given more than once");
+                        throw new FileFormatException(fileName, lineNumber, "period.daysTwice",
+                                "DAYS is given more than once");
                     }
                     try {
                         days = Integer.parseInt(parts[1]);
                     } catch (NumberFormatException e) {
-                        throw new FileFormatException(fileName, lineNumber,
-                                "number of days must be a whole number but found \"" + parts[1] + "\"");
+                        throw new FileFormatException(fileName, lineNumber, "period.daysNotNumber",
+                                "number of days must be a whole number but found \"" + parts[1] + "\"", parts[1]);
                     }
                     if (days < 1) {
-                        throw new FileFormatException(fileName, lineNumber,
-                                "number of days must be greater than 0 but found " + days);
+                        throw new FileFormatException(fileName, lineNumber, "period.daysNotPositive",
+                                "number of days must be greater than 0 but found " + days, String.valueOf(days));
                     }
                 }
                 case "SLOT" -> {
@@ -88,29 +91,30 @@ public class ExamPeriodReader {
                     LocalTime start = time(parts[1], fileName, lineNumber);
                     LocalTime end = time(parts[2], fileName, lineNumber);
                     if (!end.isAfter(start)) {
-                        throw new FileFormatException(fileName, lineNumber,
-                                "slot must end after it starts but found " + parts[1] + "-" + parts[2]);
+                        throw new FileFormatException(fileName, lineNumber, "period.slotEnd",
+                                "slot must end after it starts but found " + parts[1] + "-" + parts[2],
+                                parts[1], parts[2]);
                     }
                     if (!slots.isEmpty() && start.isBefore(slots.get(slots.size() - 1).end())) {
-                        throw new FileFormatException(fileName, lineNumber,
-                                "slot starts at " + parts[1] + ", before the previous slot ends");
+                        throw new FileFormatException(fileName, lineNumber, "period.slotOverlap",
+                                "slot starts at " + parts[1] + ", before the previous slot ends", parts[1]);
                     }
                     slots.add(new SlotHours(start, end));
                 }
-                default -> throw new FileFormatException(fileName, lineNumber,
-                        "unknown setting \"" + parts[0] + "\" (use START_DATE, DAYS or SLOT)");
+                default -> throw new FileFormatException(fileName, lineNumber, "period.unknown",
+                        "unknown setting \"" + parts[0] + "\" (use START_DATE, DAYS or SLOT)", parts[0]);
             }
         }
 
         int last = Math.max(1, lines.size());
         if (startDate == null) {
-            throw new FileFormatException(fileName, last, "START_DATE is missing");
+            throw new FileFormatException(fileName, last, "period.noStart", "START_DATE is missing");
         }
         if (days == null) {
-            throw new FileFormatException(fileName, last, "DAYS is missing");
+            throw new FileFormatException(fileName, last, "period.noDays", "DAYS is missing");
         }
         if (slots.isEmpty()) {
-            throw new FileFormatException(fileName, last, "no SLOT lines found");
+            throw new FileFormatException(fileName, last, "period.noSlots", "no SLOT lines found");
         }
         return new ExamPeriod(startDate, days, slots);
     }
@@ -118,8 +122,8 @@ public class ExamPeriodReader {
     private static void expectValues(String[] parts, int count, String example, String line,
                                      String fileName, int lineNumber) throws FileFormatException {
         if (parts.length != count + 1) {
-            throw new FileFormatException(fileName, lineNumber,
-                    "expected \"" + example + "\" but found \"" + line + "\"");
+            throw new FileFormatException(fileName, lineNumber, "period.expected",
+                    "expected \"" + example + "\" but found \"" + line + "\"", example, line);
         }
     }
 
@@ -127,8 +131,8 @@ public class ExamPeriodReader {
         try {
             return LocalTime.parse(text, TIME);
         } catch (DateTimeParseException e) {
-            throw new FileFormatException(fileName, lineNumber,
-                    "time must be written as hours:minutes (09:00) but found \"" + text + "\"");
+            throw new FileFormatException(fileName, lineNumber, "period.badTime",
+                    "time must be written as hours:minutes (09:00) but found \"" + text + "\"", text);
         }
     }
 

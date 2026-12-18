@@ -256,7 +256,7 @@ public class MainWindow {
         StringBuilder errors = new StringBuilder();
         for (FileCheck<?> file : new FileCheck<?>[]{check.classrooms(), check.courses()}) {
             if (!file.isOk()) {
-                errors.append(file.error()).append("\n");
+                errors.append(FileErrorText.of(file)).append("\n");
             }
         }
         alert(Alert.AlertType.WARNING, I18n.t("reload.errorTitle"), errors + "\n" + I18n.t("reload.errorText"));

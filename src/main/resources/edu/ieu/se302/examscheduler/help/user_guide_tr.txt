@@ -111,44 +111,44 @@ Yerleştirilemeyen dersler dosyada yer almaz. Sütun adları ve gün adları her
 Dosya Excel'de açıksa Windows programın dosyaya yazmasına izin vermez. Program bu durumda "dosyaya yazılamadı, çünkü dosya başka bir programda açık" der; dosyayı Excel'de kapatıp CSV Olarak Dışa Aktar'ı yeniden seçin ya da başka bir adla kaydedin.
 
 # Dil
-Dil > English ya da Dil > Türkçe'yi seçin. Programdaki bütün yazılar hemen değişir; yüklenen veri ve program olduğu gibi kalır. Program seçiminizi hatırlar ve bir sonraki açılışta aynı dilde başlar. Girdi dosyalarındaki satırlarla ilgili hata mesajları her zaman İngilizcedir.
+Dil > English ya da Dil > Türkçe'yi seçin. Programdaki bütün yazılar hemen değişir; yüklenen veri ve program olduğu gibi kalır. Program seçiminizi hatırlar ve bir sonraki açılışta aynı dilde başlar. Girdi dosyalarıyla ilgili hata mesajları da seçtiğiniz dilde gösterilir.
 
 # Hata Mesajları
 Bir dosyada yanlış bir satır varsa mesaj dosya adını, satır numarasını ve sorunu gösterir. Satır numaraları metin düzenleyicideki numaralarla aynıdır (boş satırlar da sayılır). Sık görülen mesajlar:
 
-    classrooms.csv, line 3: capacity must be a whole number but found "12O"
+    classrooms.csv, satır 3: kapasite bir tam sayı olmalı ama "12O" bulundu
 
 Kapasitede bir harf var (burada sıfır yerine O harfi). Bir tam sayı yazın.
 
-    classrooms.csv, line 2: expected "name;capacity" but found "M302,45"
+    classrooms.csv, satır 2: "ad;kapasite" bekleniyordu ama "M302,45" bulundu
 
 Ad ile kapasitenin arasına virgül değil noktalı virgül koyun.
 
-    classrooms.csv, line 4: classroom "M302" is listed more than once
+    classrooms.csv, satır 4: "M302" dersliği birden fazla kez yazılmış
 
 Her derslik dosyada yalnızca bir kez bulunabilir.
 
-    courses.csv, line 14: student list must end with ]
+    courses.csv, satır 14: öğrenci listesi ] ile bitmeli
 
 Öğrenci listesi tek satırda olmalı ve "]" ile bitmelidir.
 
-    courses.csv, line 1: course "SE302" has no student list
+    courses.csv, satır 1: "SE302" dersinin öğrenci listesi yok
 
 Ders kodundan sonraki satır o dersin öğrenci listesi olmalıdır.
 
-    courses.csv, line 2: student "20230602001" is listed more than once
+    courses.csv, satır 2: "20230602001" öğrencisi birden fazla kez yazılmış
 
 Bir öğrenci bir dersin listesinde yalnızca bir kez bulunabilir.
 
-    courses.csv, line 1: the file is empty; no courses found in the file
+    courses.csv, satır 1: dosya boş; dosyada hiç ders yok
 
 Dosyanın içi boş. Doğru dosyayı seçtiğinizden emin olun.
 
-    period.txt, line 3: time must be written as hours:minutes (09:00) but found "09.00"
+    period.txt, satır 3: saat saat:dakika (09:00) biçiminde yazılmalı ama "09.00" bulundu
 
 Sınav dönemi dosyasında saatleri iki nokta üst üste ile yazın.
 
-"file not found", dosyanın seçildikten sonra taşındığı ya da adının değiştiği anlamına gelir; dosyayı yeniden seçin.
+"dosya bulunamadı", dosyanın seçildikten sonra taşındığı ya da adının değiştiği anlamına gelir; dosyayı yeniden seçin.
 
 # Sık Sorulan Sorular
 Dosyaları Excel'de açabilir miyim?

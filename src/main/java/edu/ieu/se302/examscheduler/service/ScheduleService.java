@@ -49,8 +49,12 @@ public class ScheduleService {
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
 
-    /** The result of reading one file: either the items or an error message for the user. */
-    public record FileCheck<T>(Path file, List<T> items, String error) {
+    /**
+     * The result of reading one file: either the items or an error message for the user.
+     * The error message is in English; {@code cause} is the exception behind it (null if there is
+     * none), so that the screens can show the problem in the language in use.
+     */
+    public record FileCheck<T>(Path file, List<T> items, String error, Exception cause) {
 
         public FileCheck {
             items = items == null ? List.of() : List.copyOf(items);
@@ -366,17 +370,17 @@ public class ScheduleService {
 
     private static <T> FileCheck<T> read(Path file, FileRead<T> reader) {
         if (file == null) {
-            return new FileCheck<>(null, List.of(), "No file selected.");
+            return new FileCheck<>(null, List.of(), "No file selected.", null);
         }
         String name = file.getFileName().toString();
         try {
-            return new FileCheck<>(file, reader.read(), null);
+            return new FileCheck<>(file, reader.read(), null, null);
         } catch (FileFormatException e) {
-            return new FileCheck<>(file, List.of(), e.getMessage());
+            return new FileCheck<>(file, List.of(), e.getMessage(), e);
         } catch (NoSuchFileException e) {
-            return new FileCheck<>(file, List.of(), name + ": file not found");
+            return new FileCheck<>(file, List.of(), name + ": file not found", e);
         } catch (IOException e) {
-            return new FileCheck<>(file, List.of(), name + ": the file cannot be read (" + e.getMessage() + ")");
+            return new FileCheck<>(file, List.of(), name + ": the file cannot be read (" + e.getMessage() + ")", e);
         }
     }
 

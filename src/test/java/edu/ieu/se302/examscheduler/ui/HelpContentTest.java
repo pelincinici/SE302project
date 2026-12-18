@@ -41,8 +41,10 @@ class HelpContentTest {
             assertTrue(all.contains("['20230602001', '20220601002', '20240201003']"));
             assertTrue(all.contains("START_DATE;2026-11-09"));
             assertTrue(all.contains("Course;Students;Date;Day;Start;End;Classrooms;Manual"));
-            assertTrue(all.contains("line 3: capacity must be a whole number"));
         }
+        // the example error messages are in the language of the guide, as on the screen
+        assertTrue(text(english).contains("line 3: capacity must be a whole number"));
+        assertTrue(text(turkish).contains("satır 3: kapasite bir tam sayı olmalı"));
     }
 
     @Test

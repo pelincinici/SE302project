@@ -111,7 +111,7 @@ Courses that were not placed are not in the file. The column names and day names
 If the file is open in Excel, Windows does not let the program write it. The program then says "The file cannot be written, because it is open in another program"; close the file in Excel and select Export CSV again, or save with another name.
 
 # Language
-Select Language > English or Language > Türkçe. All texts of the program change at once; the imported data and the schedule stay. The program remembers your choice and opens in the same language next time. Error messages about lines in the input files are always in English.
+Select Language > English or Language > Türkçe. All texts of the program change at once; the imported data and the schedule stay. The program remembers your choice and opens in the same language next time. Error messages about the input files are also shown in the language you choose.
 
 # Error Messages
 When a file has a wrong line, the message shows the file name, the line number and the problem. Line numbers are the same as in a text editor (empty lines are counted). Common messages:

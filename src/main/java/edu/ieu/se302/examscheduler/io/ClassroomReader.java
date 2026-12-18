@@ -49,31 +49,31 @@ public class ClassroomReader {
 
             String[] parts = line.split(";", -1);
             if (parts.length != 2) {
-                throw new FileFormatException(fileName, lineNumber,
-                        "expected \"name;capacity\" but found \"" + line + "\"");
+                throw new FileFormatException(fileName, lineNumber, "classroom.expected",
+                        "expected \"name;capacity\" but found \"" + line + "\"", line);
             }
 
             String name = parts[0].strip();
             String capacityText = parts[1].strip();
 
             if (name.isEmpty()) {
-                throw new FileFormatException(fileName, lineNumber, "classroom name is empty");
+                throw new FileFormatException(fileName, lineNumber, "classroom.emptyName", "classroom name is empty");
             }
             if (!names.add(name)) {
-                throw new FileFormatException(fileName, lineNumber,
-                        "classroom \"" + name + "\" is listed more than once");
+                throw new FileFormatException(fileName, lineNumber, "classroom.duplicate",
+                        "classroom \"" + name + "\" is listed more than once", name);
             }
 
             int capacity;
             try {
                 capacity = Integer.parseInt(capacityText);
             } catch (NumberFormatException e) {
-                throw new FileFormatException(fileName, lineNumber,
-                        "capacity must be a whole number but found \"" + capacityText + "\"");
+                throw new FileFormatException(fileName, lineNumber, "classroom.capacityNotNumber",
+                        "capacity must be a whole number but found \"" + capacityText + "\"", capacityText);
             }
             if (capacity <= 0) {
-                throw new FileFormatException(fileName, lineNumber,
-                        "capacity must be greater than 0 but found " + capacity);
+                throw new FileFormatException(fileName, lineNumber, "classroom.capacityNotPositive",
+                        "capacity must be greater than 0 but found " + capacity, String.valueOf(capacity));
             }
 
             classrooms.add(new Classroom(name, capacity));
@@ -82,9 +82,10 @@ public class ClassroomReader {
         if (classrooms.isEmpty()) {
             if (lines.stream().allMatch(String::isBlank)) {
                 // an empty file has no line 0; the message points to line 1
-                throw new FileFormatException(fileName, 1, "the file is empty; no classrooms found in the file");
+                throw new FileFormatException(fileName, 1, "classroom.emptyFile",
+                        "the file is empty; no classrooms found in the file");
             }
-            throw new FileFormatException(fileName, lines.size(), "no classrooms found in the file");
+            throw new FileFormatException(fileName, lines.size(), "classroom.none", "no classrooms found in the file");
         }
         return classrooms;
     }

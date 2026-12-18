@@ -46,7 +46,7 @@ public class CourseStudentReader {
             if (line.startsWith("[")) {
                 // A student list. It must come right after a course code.
                 if (currentCode == null) {
-                    throw new FileFormatException(fileName, lineNumber,
+                    throw new FileFormatException(fileName, lineNumber, "course.listWithoutCode",
                             "student list has no course code above it");
                 }
                 List<String> studentIds = parseStudentList(line, fileName, lineNumber);
@@ -55,16 +55,16 @@ public class CourseStudentReader {
             } else {
                 // A course code.
                 if (currentCode != null) {
-                    throw new FileFormatException(fileName, currentCodeLine,
-                            "course \"" + currentCode + "\" has no student list");
+                    throw new FileFormatException(fileName, currentCodeLine, "course.noList",
+                            "course \"" + currentCode + "\" has no student list", currentCode);
                 }
                 if (line.matches(".*[\\s,;'\"\\]].*")) {
-                    throw new FileFormatException(fileName, lineNumber,
-                            "expected a course code (like CourseCode_01) but found \"" + line + "\"");
+                    throw new FileFormatException(fileName, lineNumber, "course.badCode",
+                            "expected a course code (like CourseCode_01) but found \"" + line + "\"", line);
                 }
                 if (!codes.add(line)) {
-                    throw new FileFormatException(fileName, lineNumber,
-                            "course \"" + line + "\" is listed more than once");
+                    throw new FileFormatException(fileName, lineNumber, "course.duplicate",
+                            "course \"" + line + "\" is listed more than once", line);
                 }
                 currentCode = line;
                 currentCodeLine = lineNumber;
@@ -72,15 +72,16 @@ public class CourseStudentReader {
         }
 
         if (currentCode != null) {
-            throw new FileFormatException(fileName, currentCodeLine,
-                    "course \"" + currentCode + "\" has no student list");
+            throw new FileFormatException(fileName, currentCodeLine, "course.noList",
+                    "course \"" + currentCode + "\" has no student list", currentCode);
         }
         if (courses.isEmpty()) {
             if (lines.stream().allMatch(String::isBlank)) {
                 // an empty file has no line 0; the message points to line 1
-                throw new FileFormatException(fileName, 1, "the file is empty; no courses found in the file");
+                throw new FileFormatException(fileName, 1, "course.emptyFile",
+                        "the file is empty; no courses found in the file");
             }
-            throw new FileFormatException(fileName, lines.size(), "no courses found in the file");
+            throw new FileFormatException(fileName, lines.size(), "course.none", "no courses found in the file");
         }
         return courses;
     }
@@ -89,7 +90,7 @@ public class CourseStudentReader {
     private List<String> parseStudentList(String line, String fileName, int lineNumber)
             throws FileFormatException {
         if (!line.endsWith("]")) {
-            throw new FileFormatException(fileName, lineNumber, "student list must end with ]");
+            throw new FileFormatException(fileName, lineNumber, "course.listEnd", "student list must end with ]");
         }
 
         String inside = line.substring(1, line.length() - 1).strip();
@@ -102,12 +103,12 @@ public class CourseStudentReader {
         for (String item : inside.split(",", -1)) {
             String id = removeQuotes(item.strip());
             if (id.isEmpty()) {
-                throw new FileFormatException(fileName, lineNumber,
+                throw new FileFormatException(fileName, lineNumber, "course.emptyId",
                         "student list has an empty student ID");
             }
             if (!seen.add(id)) {
-                throw new FileFormatException(fileName, lineNumber,
-                        "student \"" + id + "\" is listed more than once");
+                throw new FileFormatException(fileName, lineNumber, "course.duplicateStudent",
+                        "student \"" + id + "\" is listed more than once", id);
             }
             ids.add(id);
         }

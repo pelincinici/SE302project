@@ -105,7 +105,7 @@ public class ImportFilesDialog {
         StringBuilder errors = new StringBuilder();
         for (FileCheck<?> file : new FileCheck<?>[]{check.classrooms(), check.courses()}) {
             if (!file.isOk()) {
-                errors.append("⚠ ").append(file.error()).append("\n");
+                errors.append("⚠ ").append(FileErrorText.of(file)).append("\n");
             }
         }
         if (check.isOk()) {

@@ -262,10 +262,10 @@ public class ExamPeriodDialog {
             fill(new ExamPeriodReader().read(file.toPath()));
             show(error, false);
         } catch (FileFormatException e) {
-            error.setText("⚠ " + e.getMessage() + "\n" + I18n.t("period.error.file"));
+            error.setText("⚠ " + FileErrorText.of(e) + "\n" + I18n.t("period.error.file"));
             show(error, true);
         } catch (IOException e) {
-            error.setText("⚠ " + file.getName() + ": " + e.getMessage());
+            error.setText("⚠ " + FileErrorText.of(e, file.getName()));
             show(error, true);
         }
         dialog.getDialogPane().getScene().getWindow().sizeToScene();
