@@ -94,6 +94,23 @@ without opening a window.
 
 Test scenarios and their results: [docs/testing/test_scenarios.md](docs/testing/test_scenarios.md).
 
+## Known Limitations
+
+- **The scheduler does not always find a schedule when one exists** (Issue #5). It is a
+  greedy algorithm: it places the courses one by one and does not go back to change an
+  earlier choice. To get a better result it tries several course orders for about
+  2 seconds and keeps the best one (NFR-3). With the test data
+  `src/test/resources/scenarios/hard_solvable` (59 courses, 8 classrooms, 5 days with
+  4 slots) it places 46 courses, although a valid schedule for all 59 exists. The student
+  rules are never broken: the courses that do not fit are listed as "not placed", and the
+  program suggests more days or more slots a day. A search that can go back and change
+  earlier choices (with a time limit) could fix this in a later version.
+- **Setup file for Windows only** (NFR-2). On macOS and Linux the program runs from the
+  source code (see Getting Started).
+- **First line of the classroom file:** the first line is taken as a title if it has no ";"
+  or no digit after the first ";". So "M302;forty" or "M302 45" on the first line is
+  skipped as a title instead of giving an error.
+
 ## Getting Started
 
 Requirements: **JDK 21 or newer**. You do not need to install Maven: the project uses the Maven Wrapper.
